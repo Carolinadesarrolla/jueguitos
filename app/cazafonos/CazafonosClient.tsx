@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Share2, Check, Eye } from "lucide-react";
+import { Share2, Check, Eye, RotateCcw } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
-import { GameShell } from "@/components/game/GameShell";
+import { GameShell, GameMenuItem } from "@/components/game/GameShell";
 import { GameModal } from "@/components/game/GameModal";
 import { StatTile, DistributionBar, ResetConfirmButton } from "@/components/game/StatsWidgets";
 import { ToastState } from "@/components/game/Toast";
@@ -65,9 +65,19 @@ const createDefaultStats = (): GameStats => ({
     guessesDistribution: [0, 0, 0, 0, 0, 0],
 });
 
+const CLEAR_SELECTION_LABEL: Record<string, string> = {
+    es: "Limpiar selección",
+    de: "Auswahl löschen",
+    pl: "Wyczyść wybór",
+    ru: "Сбросить выбор",
+    pt: "Limpar seleção",
+    uk: "Очистити вибір",
+    en: "Clear selection",
+};
+
 export default function CazafonosPage() {
     const { activeStyle, setActiveGameName } = useGameConfig();
-    const { t: fullTranslations } = useLanguage();
+    const { t: fullTranslations, gameLang } = useLanguage();
     const t = fullTranslations.cazafonos;
 
     const playableFonos = useRef<Array<Consonante | Vocal>>([
@@ -262,6 +272,44 @@ export default function CazafonosPage() {
         );
     }
 
+    const handleClearSelection = () => {
+        if (gameStatus !== "playing") return;
+        setSelections((prev) => {
+            const kept: Record<string, string> = {};
+            Object.entries(prev).forEach(([k, v]) => {
+                if (validated[k] === true) kept[k] = v;
+            });
+            return kept;
+        });
+    };
+
+    const menuItems: GameMenuItem[] = [
+        {
+            id: "clear-selection",
+            label: CLEAR_SELECTION_LABEL[gameLang] || CLEAR_SELECTION_LABEL.es,
+            icon: <RotateCcw className="h-4 w-4" />,
+            dividerBefore: true,
+            disabled: gameStatus !== "playing" || Object.keys(selections).length === 0,
+            onClick: handleClearSelection,
+        },
+        {
+            id: "share",
+            label: t.share,
+            icon: <Share2 className="h-4 w-4" />,
+            disabled: gameStatus === "playing",
+            onClick: handleShare,
+        },
+        {
+            id: "reveal",
+            label: t.revealBtn,
+            icon: <Eye className="h-4 w-4" />,
+            tone: "danger",
+            dividerBefore: true,
+            disabled: gameStatus !== "playing",
+            onClick: handleReveal,
+        },
+    ];
+
     return (
         <GameShell
             title={t.title}
@@ -273,6 +321,7 @@ export default function CazafonosPage() {
             helpLabel={t.howToPlay}
             statsLabel={t.stats}
             resetLabel={t.reset}
+            menuItems={menuItems}
             confettiRef={canvasRef}
             toast={toast}
             controls={

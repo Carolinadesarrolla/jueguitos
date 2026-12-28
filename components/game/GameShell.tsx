@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { HelpCircle, BarChart2, RefreshCw, MoreVertical } from "lucide-react";
+import { HelpCircle, BarChart2, RefreshCw, MoreVertical, Check } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SovietStar } from "@/components/SovietSymbols";
@@ -17,6 +17,18 @@ const MORE_LABEL: Record<string, string> = {
     en: "More options",
 };
 
+export interface GameMenuItem {
+    id: string;
+    label: string;
+    icon: React.ReactNode;
+    onClick: () => void;
+    disabled?: boolean;
+    checked?: boolean;
+    keepOpen?: boolean;
+    tone?: "default" | "accent" | "danger";
+    dividerBefore?: boolean;
+}
+
 interface GameShellProps {
     title: string;
     subtitle?: string;
@@ -27,6 +39,7 @@ interface GameShellProps {
     helpLabel?: string;
     statsLabel?: string;
     resetLabel?: string;
+    menuItems?: GameMenuItem[];
     toolbarExtra?: React.ReactNode;
     controls?: React.ReactNode;
     confettiRef?: React.RefObject<HTMLCanvasElement | null>;
@@ -44,6 +57,7 @@ export function GameShell({
     helpLabel = "Ayuda",
     statsLabel = "Estadísticas",
     resetLabel = "Reiniciar",
+    menuItems = [],
     toolbarExtra,
     controls,
     confettiRef,
@@ -54,19 +68,26 @@ export function GameShell({
     const { gameLang } = useLanguage();
     const isSoviet = themeColor === "soviet";
 
-    const [menuOpen, setMenuOpen] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
+    const mobileMenuRef = useRef<HTMLDivElement>(null);
+    const desktopMenuRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (!menuOpen) return;
+        if (!mobileMenuOpen && !desktopMenuOpen) return;
         function handleClickOutside(event: MouseEvent) {
-            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-                setMenuOpen(false);
+            const target = event.target as Node;
+            if (mobileMenuOpen && mobileMenuRef.current && !mobileMenuRef.current.contains(target)) {
+                setMobileMenuOpen(false);
+            }
+            if (desktopMenuOpen && desktopMenuRef.current && !desktopMenuRef.current.contains(target)) {
+                setDesktopMenuOpen(false);
             }
         }
         function handleEscape(event: KeyboardEvent) {
             if (event.key === "Escape") {
-                setMenuOpen(false);
+                setMobileMenuOpen(false);
+                setDesktopMenuOpen(false);
             }
         }
         document.addEventListener("mousedown", handleClickOutside);
@@ -75,13 +96,68 @@ export function GameShell({
             document.removeEventListener("mousedown", handleClickOutside);
             document.removeEventListener("keydown", handleEscape);
         };
-    }, [menuOpen]);
+    }, [mobileMenuOpen, desktopMenuOpen]);
 
-    const hasOverflow = Boolean(onStats || toolbarExtra);
+    const hasMobileOverflow = Boolean(onStats || menuItems.length > 0 || toolbarExtra);
+    const hasDesktopOverflow = menuItems.length > 0;
     const moreLabel = MORE_LABEL[gameLang] || MORE_LABEL.es;
 
     const actionButtonClass =
         "inline-flex h-10 w-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors hover:opacity-85 active:scale-95 shrink-0";
+
+    const renderMenuItem = (item: GameMenuItem, closeMenu: () => void) => {
+        const isToggle = typeof item.checked === "boolean";
+        const iconColor =
+            item.tone === "danger"
+                ? activeStyle.dangerText
+                : item.tone === "accent" || item.checked
+                    ? activeStyle.accent
+                    : activeStyle.accent;
+        const textColor = item.tone === "danger" ? activeStyle.dangerText : activeStyle.text;
+
+        return (
+            <React.Fragment key={item.id}>
+                {item.dividerBefore && (
+                    <div className="my-1 h-px w-full" style={{ backgroundColor: activeStyle.border }} />
+                )}
+                <button
+                    type="button"
+                    role={isToggle ? "menuitemcheckbox" : "menuitem"}
+                    aria-checked={isToggle ? item.checked : undefined}
+                    disabled={item.disabled}
+                    onClick={() => {
+                        item.onClick();
+                        if (!item.keepOpen) closeMenu();
+                    }}
+                    style={{
+                        color: textColor,
+                        backgroundColor: item.checked ? activeStyle.accentSoft : "transparent",
+                    }}
+                    className="flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold cursor-pointer transition-colors hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                        <span className="shrink-0" style={{ color: iconColor }}>
+                            {item.icon}
+                        </span>
+                        <span className="leading-snug">{item.label}</span>
+                    </span>
+                    {isToggle && (
+                        <span
+                            aria-hidden="true"
+                            style={{
+                                backgroundColor: item.checked ? activeStyle.accent : activeStyle.surfaceMuted,
+                                borderColor: item.checked ? activeStyle.accent : activeStyle.border,
+                                color: activeStyle.btnText,
+                            }}
+                            className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition-colors"
+                        >
+                            {item.checked && <Check className="h-3 w-3" strokeWidth={3} />}
+                        </span>
+                    )}
+                </button>
+            </React.Fragment>
+        );
+    };
 
     return (
         <div
@@ -162,26 +238,26 @@ export function GameShell({
                                         <RefreshCw className="h-4 w-4 shrink-0" style={{ color: activeStyle.accent }} />
                                     </button>
                                 )}
-                                {hasOverflow && (
-                                    <div className="relative" ref={menuRef}>
+                                {hasMobileOverflow && (
+                                    <div className="relative" ref={mobileMenuRef}>
                                         <button
                                             type="button"
-                                            onClick={() => setMenuOpen((prev) => !prev)}
+                                            onClick={() => setMobileMenuOpen((prev) => !prev)}
                                             aria-label={moreLabel}
                                             title={moreLabel}
-                                            aria-expanded={menuOpen}
+                                            aria-expanded={mobileMenuOpen}
                                             aria-haspopup="menu"
                                             style={{
-                                                backgroundColor: menuOpen ? activeStyle.accentSoft : activeStyle.card,
-                                                borderColor: menuOpen ? activeStyle.accent : activeStyle.border,
-                                                color: menuOpen ? activeStyle.accent : activeStyle.text,
+                                                backgroundColor: mobileMenuOpen ? activeStyle.accentSoft : activeStyle.card,
+                                                borderColor: mobileMenuOpen ? activeStyle.accent : activeStyle.border,
+                                                color: mobileMenuOpen ? activeStyle.accent : activeStyle.text,
                                             }}
                                             className={actionButtonClass}
                                         >
                                             <MoreVertical className="h-4 w-4 shrink-0" />
                                         </button>
 
-                                        {menuOpen && (
+                                        {mobileMenuOpen && (
                                             <div
                                                 role="menu"
                                                 style={{
@@ -189,14 +265,14 @@ export function GameShell({
                                                     borderColor: activeStyle.border,
                                                     color: activeStyle.text,
                                                 }}
-                                                className="absolute right-0 mt-2 min-w-[180px] rounded-2xl border p-1.5 shadow-lg animate-scale-in z-50 flex flex-col gap-1"
+                                                className="absolute right-0 mt-2 min-w-[230px] max-w-[85vw] rounded-2xl border p-1.5 shadow-lg animate-scale-in z-50 flex flex-col gap-0.5"
                                             >
                                                 {onStats && (
                                                     <button
                                                         type="button"
                                                         role="menuitem"
                                                         onClick={() => {
-                                                            setMenuOpen(false);
+                                                            setMobileMenuOpen(false);
                                                             onStats();
                                                         }}
                                                         style={{ color: activeStyle.text }}
@@ -205,6 +281,9 @@ export function GameShell({
                                                         <BarChart2 className="h-4 w-4 shrink-0" style={{ color: activeStyle.accent }} />
                                                         <span>{statsLabel}</span>
                                                     </button>
+                                                )}
+                                                {menuItems.map((item) =>
+                                                    renderMenuItem(item, () => setMobileMenuOpen(false))
                                                 )}
                                                 {toolbarExtra && (
                                                     <div className="px-1.5 py-1 flex flex-col gap-1.5">
@@ -228,7 +307,7 @@ export function GameShell({
                             </p>
                         )}
 
-                        {/* Desktop Full Actions Row */}
+                        {/* Desktop Actions Row */}
                         <div className="hidden sm:flex items-center gap-2 shrink-0">
                             {toolbarExtra}
                             {onHelp && (
@@ -248,7 +327,7 @@ export function GameShell({
                                     <span className="hidden md:inline">{helpLabel}</span>
                                 </button>
                             )}
-                            {onStats && (
+                            {onStats && !hasDesktopOverflow && (
                                 <button
                                     type="button"
                                     onClick={onStats}
@@ -281,6 +360,57 @@ export function GameShell({
                                     <RefreshCw className="h-4 w-4 shrink-0" style={{ color: activeStyle.accent }} />
                                     <span className="hidden md:inline">{resetLabel}</span>
                                 </button>
+                            )}
+                            {hasDesktopOverflow && (
+                                <div className="relative" ref={desktopMenuRef}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setDesktopMenuOpen((prev) => !prev)}
+                                        aria-label={moreLabel}
+                                        title={moreLabel}
+                                        aria-expanded={desktopMenuOpen}
+                                        aria-haspopup="menu"
+                                        style={{
+                                            backgroundColor: desktopMenuOpen ? activeStyle.accentSoft : activeStyle.card,
+                                            borderColor: desktopMenuOpen ? activeStyle.accent : activeStyle.border,
+                                            color: desktopMenuOpen ? activeStyle.accent : activeStyle.text,
+                                        }}
+                                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border text-xs font-bold cursor-pointer transition-colors hover:opacity-85 active:scale-95 shrink-0"
+                                    >
+                                        <MoreVertical className="h-4 w-4 shrink-0" />
+                                    </button>
+
+                                    {desktopMenuOpen && (
+                                        <div
+                                            role="menu"
+                                            style={{
+                                                backgroundColor: activeStyle.card,
+                                                borderColor: activeStyle.border,
+                                                color: activeStyle.text,
+                                            }}
+                                            className="absolute right-0 mt-2 min-w-[240px] rounded-2xl border p-1.5 shadow-lg animate-scale-in z-50 flex flex-col gap-0.5"
+                                        >
+                                            {onStats && (
+                                                <button
+                                                    type="button"
+                                                    role="menuitem"
+                                                    onClick={() => {
+                                                        setDesktopMenuOpen(false);
+                                                        onStats();
+                                                    }}
+                                                    style={{ color: activeStyle.text }}
+                                                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold cursor-pointer transition-colors hover:opacity-80"
+                                                >
+                                                    <BarChart2 className="h-4 w-4 shrink-0" style={{ color: activeStyle.accent }} />
+                                                    <span>{statsLabel}</span>
+                                                </button>
+                                            )}
+                                            {menuItems.map((item) =>
+                                                renderMenuItem(item, () => setDesktopMenuOpen(false))
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
                             )}
                         </div>
                     </div>

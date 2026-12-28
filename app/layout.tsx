@@ -41,7 +41,7 @@ export default function RootLayout({
         <html
             lang="es"
             suppressHydrationWarning
-            className={`${montserratAlternates.className} ${montserratAlternates.variable} h-full antialiased`}
+            className={`${montserratAlternates.variable} h-full antialiased`}
         >
             <body className="min-h-[100dvh] flex flex-col overflow-x-hidden">
                 <ClientProviders>{children}</ClientProviders>

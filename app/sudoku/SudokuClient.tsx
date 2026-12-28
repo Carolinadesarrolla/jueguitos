@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { Clock, Pencil, Lightbulb, Eraser, Share2, Pause, Play } from "lucide-react";
+import { Clock, Pencil, Lightbulb, Eraser, Share2, Pause, Play, AlertTriangle, RotateCcw } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
-import { GameShell } from "@/components/game/GameShell";
+import { GameShell, GameMenuItem } from "@/components/game/GameShell";
 import { GameModal } from "@/components/game/GameModal";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
 import { StatTile, ResetConfirmButton } from "@/components/game/StatsWidgets";
@@ -58,6 +58,16 @@ const CANCEL_LABEL: Record<string, string> = {
     en: "Cancel",
 };
 
+const MENU_COPY: Record<string, { conflicts: string; clearBoard: string; pause: string; resume: string }> = {
+    es: { conflicts: "Resaltar errores", clearBoard: "Limpiar mis números", pause: "Pausar", resume: "Reanudar" },
+    de: { conflicts: "Fehler hervorheben", clearBoard: "Eigene Zahlen löschen", pause: "Pausieren", resume: "Fortsetzen" },
+    pl: { conflicts: "Podświetlaj błędy", clearBoard: "Wyczyść moje liczby", pause: "Pauza", resume: "Wznów" },
+    ru: { conflicts: "Подсвечивать ошибки", clearBoard: "Очистить мои цифры", pause: "Пауза", resume: "Продолжить" },
+    pt: { conflicts: "Destacar erros", clearBoard: "Limpar os meus números", pause: "Pausar", resume: "Retomar" },
+    uk: { conflicts: "Підсвічувати помилки", clearBoard: "Очистити мої цифри", pause: "Пауза", resume: "Продовжити" },
+    en: { conflicts: "Highlight mistakes", clearBoard: "Clear my entries", pause: "Pause", resume: "Resume" },
+};
+
 const createEmptyNotes = (): number[][][] =>
     Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => []));
 
@@ -78,6 +88,7 @@ export default function SudokuPage() {
     const [timeElapsed, setTimeElapsed] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [isWon, setIsWon] = useState(false);
+    const [showConflicts, setShowConflicts] = useState(true);
 
     const [showHelp, setShowHelp] = useState(false);
     const [showStats, setShowStats] = useState(false);
@@ -127,6 +138,9 @@ export default function SudokuPage() {
             const raw = localStorage.getItem(STORAGE_KEY);
             // eslint-disable-next-line react-hooks/set-state-in-effect
             if (raw) setStats(normalizeSudokuStats(JSON.parse(raw)));
+            if (localStorage.getItem("sudoku-show-conflicts") === "false") {
+                setShowConflicts(false);
+            }
         } catch {
             setStats(createDefaultSudokuStats());
         }
@@ -165,9 +179,9 @@ export default function SudokuPage() {
     }, [difficulty, stats, timeElapsed]);
 
     const conflicts = useMemo(() => {
-        if (currentGrid.length !== 9) return new Set<string>();
+        if (!showConflicts || currentGrid.length !== 9) return new Set<string>();
         return computeConflictSet(currentGrid);
-    }, [currentGrid]);
+    }, [currentGrid, showConflicts]);
 
     const completedNumbers = useMemo(() => {
         const done = new Set<number>();
@@ -312,6 +326,66 @@ export default function SudokuPage() {
         );
     }
 
+    const menuCopy = MENU_COPY[gameLang] || MENU_COPY.es;
+
+    const handleClearUserEntries = () => {
+        if (isWon || initialGrid.length !== 9) return;
+        setCurrentGrid(initialGrid.map((row) => [...row]));
+        setNotesGrid(createEmptyNotes());
+        showToast(menuCopy.clearBoard, "default");
+    };
+
+    const menuItems: GameMenuItem[] = [
+        {
+            id: "toggle-conflicts",
+            label: menuCopy.conflicts,
+            icon: <AlertTriangle className="h-4 w-4" />,
+            checked: showConflicts,
+            keepOpen: true,
+            dividerBefore: true,
+            onClick: () => {
+                setShowConflicts((prev) => {
+                    const next = !prev;
+                    try {
+                        localStorage.setItem("sudoku-show-conflicts", String(next));
+                    } catch {
+                        // ignore
+                    }
+                    return next;
+                });
+            },
+        },
+        {
+            id: "pause",
+            label: isPaused ? menuCopy.resume : menuCopy.pause,
+            icon: isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />,
+            disabled: isWon,
+            onClick: () => setIsPaused((p) => !p),
+        },
+        {
+            id: "hint",
+            label: `${t.hintsLabel} (${hintsLeft})`,
+            icon: <Lightbulb className="h-4 w-4" />,
+            disabled: isWon || isPaused || hintsLeft <= 0,
+            onClick: useHint,
+        },
+        {
+            id: "share",
+            label: t.share,
+            icon: <Share2 className="h-4 w-4" />,
+            dividerBefore: true,
+            onClick: handleShare,
+        },
+        {
+            id: "clear-entries",
+            label: menuCopy.clearBoard,
+            icon: <RotateCcw className="h-4 w-4" />,
+            tone: "danger",
+            disabled: isWon || isPaused,
+            onClick: handleClearUserEntries,
+        },
+    ];
+
     return (
         <GameShell
             title={t.title}
@@ -323,6 +397,7 @@ export default function SudokuPage() {
             helpLabel={t.howToPlay}
             statsLabel={t.stats}
             resetLabel={t.reset}
+            menuItems={menuItems}
             confettiRef={canvasRef}
             toast={toast}
             controls={

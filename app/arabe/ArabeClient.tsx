@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Share2, BookOpen, Keyboard, Check, X, ChevronRight, ArrowRightLeft } from "lucide-react";
+import { Share2, BookOpen, Keyboard, Check, X, ChevronRight, ArrowRightLeft, Layers, Eye } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
-import { GameShell } from "@/components/game/GameShell";
+import { GameShell, GameMenuItem } from "@/components/game/GameShell";
 import { GameModal } from "@/components/game/GameModal";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
 import { StatTile, ResetConfirmButton } from "@/components/game/StatsWidgets";
@@ -32,14 +32,14 @@ type FormsMode = "isolated" | "all";
 type InputMethod = "opciones" | "escritura";
 type LetterFormKey = "isolated" | "initial" | "medial" | "final";
 
-const UI_COPY: Record<string, { share: string; cancel: string; answer: string; copied: string; copyFail: string; backspace: string; space: string; findChar: string; recommended: string; newRound: string; formLabels: Record<LetterFormKey, string> }> = {
-    es: { share: "Compartir", cancel: "Cancelar", answer: "Respuesta", copied: "Estadísticas copiadas", copyFail: "No se pudo copiar", backspace: "Borrar", space: "Espacio", findChar: "Encuentra la letra:", recommended: "Rec. 40%", newRound: "Siguiente", formLabels: { isolated: "Aislada", initial: "Inicial", medial: "Media", final: "Final" } },
-    de: { share: "Teilen", cancel: "Abbrechen", answer: "Antwort", copied: "Statistiken kopiert", copyFail: "Kopieren fehlgeschlagen", backspace: "Löschen", space: "Leer", findChar: "Finde den Buchstaben:", recommended: "Empf. 40%", newRound: "Weiter", formLabels: { isolated: "Isoliert", initial: "Anfang", medial: "Mitte", final: "Ende" } },
-    pl: { share: "Udostępnij", cancel: "Anuluj", answer: "Odpowiedź", copied: "Skopiowano statystyki", copyFail: "Nie udało się skopiować", backspace: "Usuń", space: "Spacja", findChar: "Znajdź literę:", recommended: "Zal. 40%", newRound: "Dalej", formLabels: { isolated: "Izolowana", initial: "Początkowa", medial: "Środkowa", final: "Końcowa" } },
-    ru: { share: "Поделиться", cancel: "Отмена", answer: "Ответ", copied: "Статистика скопирована", copyFail: "Не удалось скопировать", backspace: "Стереть", space: "Пробел", findChar: "Найди букву:", recommended: "Рек. 40%", newRound: "Далее", formLabels: { isolated: "Изолир.", initial: "Начальн.", medial: "Середин.", final: "Конечн." } },
-    pt: { share: "Partilhar", cancel: "Cancelar", answer: "Resposta", copied: "Estatísticas copiadas", copyFail: "Falha ao copiar", backspace: "Apagar", space: "Espaço", findChar: "Encontra a letra:", recommended: "Rec. 40%", newRound: "Próximo", formLabels: { isolated: "Isolada", initial: "Inicial", medial: "Medial", final: "Final" } },
-    uk: { share: "Поділитися", cancel: "Скасувати", answer: "Відповідь", copied: "Статистику скопійовано", copyFail: "Не вдалося скопіювати", backspace: "Стерти", space: "Пробіл", findChar: "Знайди літеру:", recommended: "Рек. 40%", newRound: "Далі", formLabels: { isolated: "Ізольов.", initial: "Початк.", medial: "Середин.", final: "Кінцев." } },
-    en: { share: "Share", cancel: "Cancel", answer: "Answer", copied: "Stats copied", copyFail: "Could not copy", backspace: "Backspace", space: "Space", findChar: "Find the letter:", recommended: "Rec. 40%", newRound: "Next", formLabels: { isolated: "Isolated", initial: "Initial", medial: "Medial", final: "Final" } },
+const UI_COPY: Record<string, { share: string; cancel: string; answer: string; copied: string; copyFail: string; backspace: string; space: string; findChar: string; recommended: string; newRound: string; showMeaning: string; formLabels: Record<LetterFormKey, string> }> = {
+    es: { share: "Compartir", cancel: "Cancelar", answer: "Respuesta", copied: "Estadísticas copiadas", copyFail: "No se pudo copiar", backspace: "Borrar", space: "Espacio", findChar: "Encuentra la letra:", recommended: "Rec. 40%", newRound: "Siguiente", showMeaning: "Mostrar significado (palabras)", formLabels: { isolated: "Aislada", initial: "Inicial", medial: "Media", final: "Final" } },
+    de: { share: "Teilen", cancel: "Abbrechen", answer: "Antwort", copied: "Statistiken kopiert", copyFail: "Kopieren fehlgeschlagen", backspace: "Löschen", space: "Leer", findChar: "Finde den Buchstaben:", recommended: "Empf. 40%", newRound: "Weiter", showMeaning: "Bedeutung anzeigen (Wörter)", formLabels: { isolated: "Isoliert", initial: "Anfang", medial: "Mitte", final: "Ende" } },
+    pl: { share: "Udostępnij", cancel: "Anuluj", answer: "Odpowiedź", copied: "Skopiowano statystyki", copyFail: "Nie udało się skopiować", backspace: "Usuń", space: "Spacja", findChar: "Znajdź literę:", recommended: "Zal. 40%", newRound: "Dalej", showMeaning: "Pokaż znaczenie (słowa)", formLabels: { isolated: "Izolowana", initial: "Początkowa", medial: "Środkowa", final: "Końcowa" } },
+    ru: { share: "Поделиться", cancel: "Отмена", answer: "Ответ", copied: "Статистика скопирована", copyFail: "Не удалось скопировать", backspace: "Стереть", space: "Пробел", findChar: "Найди букву:", recommended: "Рек. 40%", newRound: "Далее", showMeaning: "Показывать перевод (слова)", formLabels: { isolated: "Изолир.", initial: "Начальн.", medial: "Середин.", final: "Конечн." } },
+    pt: { share: "Partilhar", cancel: "Cancelar", answer: "Resposta", copied: "Estatísticas copiadas", copyFail: "Falha ao copiar", backspace: "Apagar", space: "Espaço", findChar: "Encontra a letra:", recommended: "Rec. 40%", newRound: "Próximo", showMeaning: "Mostrar significado (palavras)", formLabels: { isolated: "Isolada", initial: "Inicial", medial: "Medial", final: "Final" } },
+    uk: { share: "Поділитися", cancel: "Скасувати", answer: "Відповідь", copied: "Статистику скопійовано", copyFail: "Не вдалося скопіювати", backspace: "Стерти", space: "Пробіл", findChar: "Знайди літеру:", recommended: "Рек. 40%", newRound: "Далі", showMeaning: "Показувати значення (слова)", formLabels: { isolated: "Ізольов.", initial: "Початк.", medial: "Середин.", final: "Кінцев." } },
+    en: { share: "Share", cancel: "Cancel", answer: "Answer", copied: "Stats copied", copyFail: "Could not copy", backspace: "Backspace", space: "Space", findChar: "Find the letter:", recommended: "Rec. 40%", newRound: "Next", showMeaning: "Show meaning (words)", formLabels: { isolated: "Isolated", initial: "Initial", medial: "Medial", final: "Final" } },
 };
 
 function getPromptFontClass(text: string): string {
@@ -59,6 +59,7 @@ export default function ArabeGamePage() {
     const [direction, setDirection] = useState<DirectionMode>("ara-to-lat");
     const [formsMode, setFormsMode] = useState<FormsMode>("isolated");
     const [inputMethod, setInputMethod] = useState<InputMethod>("opciones");
+    const [showWordMeaning, setShowWordMeaning] = useState(true);
 
     const [played, setPlayed] = useState(0);
     const [correctCount, setCorrectCount] = useState(0);
@@ -109,6 +110,9 @@ export default function ArabeGamePage() {
             if (lw) setLetterWeights(JSON.parse(lw));
             const ww = localStorage.getItem("arabe-word-weights");
             if (ww) setWordWeights(JSON.parse(ww));
+            if (localStorage.getItem("arabe-show-word-meaning") === "false") {
+                setShowWordMeaning(false);
+            }
         } catch {
             // ignore
         }
@@ -288,6 +292,49 @@ export default function ArabeGamePage() {
         );
     }
 
+    const menuItems: GameMenuItem[] = [
+        {
+            id: "all-forms",
+            label: `${t.practiceForms}: ${t.practiceFormsAll}`,
+            icon: <Layers className="h-4 w-4" />,
+            checked: formsMode === "all",
+            keepOpen: true,
+            dividerBefore: true,
+            onClick: () => {
+                const next: FormsMode = formsMode === "all" ? "isolated" : "all";
+                setFormsMode(next);
+                if (gameMode === "letras") {
+                    generateQuestion(gameMode, direction, next, letterWeights, wordWeights);
+                }
+            },
+        },
+        {
+            id: "show-meaning",
+            label: ui.showMeaning,
+            icon: <Eye className="h-4 w-4" />,
+            checked: showWordMeaning,
+            keepOpen: true,
+            onClick: () => {
+                setShowWordMeaning((prev) => {
+                    const next = !prev;
+                    try {
+                        localStorage.setItem("arabe-show-word-meaning", String(next));
+                    } catch {
+                        // ignore
+                    }
+                    return next;
+                });
+            },
+        },
+        {
+            id: "share",
+            label: ui.share,
+            icon: <Share2 className="h-4 w-4" />,
+            dividerBefore: true,
+            onClick: handleShare,
+        },
+    ];
+
     return (
         <GameShell
             title={t.title}
@@ -299,6 +346,7 @@ export default function ArabeGamePage() {
             helpLabel={t.howToPlay}
             statsLabel={t.stats}
             resetLabel={ui.newRound}
+            menuItems={menuItems}
             confettiRef={canvasRef}
             toast={toast}
             controls={
@@ -397,7 +445,7 @@ export default function ArabeGamePage() {
                     {promptText}
                 </div>
 
-                {gameMode === "palabras" && currentWord && (
+                {gameMode === "palabras" && currentWord && (showWordMeaning || answered) && (
                     <div className="mt-3 flex flex-col items-center gap-1.5">
                         <p style={{ color: activeStyle.textMuted }} className="text-xs sm:text-sm font-medium">
                             {t.meaning}: <span className="font-bold" style={{ color: activeStyle.text }}>{currentWord.meanings[gameLang] || currentWord.meanings.es}</span>

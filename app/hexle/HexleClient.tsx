@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Share2, Delete, CornerDownLeft, Eye, Palette } from "lucide-react";
+import { Share2, Delete, CornerDownLeft, Eye, Palette, Flag } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
-import { GameShell } from "@/components/game/GameShell";
+import { GameShell, GameMenuItem } from "@/components/game/GameShell";
 import { GameModal } from "@/components/game/GameModal";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
 import { StatTile, DistributionBar, ResetConfirmButton } from "@/components/game/StatsWidgets";
@@ -72,6 +72,16 @@ const ENTER_HEX_LABEL: Record<string, string> = {
     en: "Enter a 6-character hex code",
 };
 
+const MENU_COPY: Record<string, { livePreview: string; revealColor: string }> = {
+    es: { livePreview: "Vista previa al escribir", revealColor: "Revelar color" },
+    de: { livePreview: "Live-Vorschau beim Tippen", revealColor: "Farbe aufdecken" },
+    pl: { livePreview: "Podgląd podczas pisania", revealColor: "Odkryj kolor" },
+    ru: { livePreview: "Предпросмотр при вводе", revealColor: "Показать цвет" },
+    pt: { livePreview: "Pré-visualização ao escrever", revealColor: "Revelar cor" },
+    uk: { livePreview: "Попередній перегляд", revealColor: "Показати колір" },
+    en: { livePreview: "Live preview while typing", revealColor: "Reveal color" },
+};
+
 export default function HexlePage() {
     const { activeStyle, setActiveGameName } = useGameConfig();
     const { t: fullTranslations, gameLang } = useLanguage();
@@ -90,6 +100,7 @@ export default function HexlePage() {
     const [showResultModal, setShowResultModal] = useState(false);
     const [stats, setStats] = useState<HexleStats>(createDefaultHexleStats);
     const [statsTab, setStatsTab] = useState<"global" | HexleMode>("global");
+    const [livePreview, setLivePreview] = useState(true);
     const [toast, setToast] = useState<ToastState | null>(null);
 
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -124,6 +135,9 @@ export default function HexlePage() {
             const raw = localStorage.getItem(STORAGE_KEY);
             // eslint-disable-next-line react-hooks/set-state-in-effect
             if (raw) setStats(normalizeHexleStats(JSON.parse(raw)));
+            if (localStorage.getItem("hexle-live-preview") === "false") {
+                setLivePreview(false);
+            }
         } catch {
             setStats(createDefaultHexleStats());
         }
@@ -243,6 +257,53 @@ export default function HexlePage() {
         );
     }
 
+    const handleGiveUp = () => {
+        if (gameStatus !== "playing") return;
+        setGameStatus("lost");
+        const nextStats = recordHexleResult(stats, gameMode, false, Math.max(guesses.length, 1));
+        persistStats(nextStats);
+        setShowResultModal(true);
+    };
+
+    const menuCopy = MENU_COPY[gameLang] || MENU_COPY.es;
+    const menuItems: GameMenuItem[] = [
+        {
+            id: "live-preview",
+            label: menuCopy.livePreview,
+            icon: <Eye className="h-4 w-4" />,
+            checked: livePreview,
+            keepOpen: true,
+            dividerBefore: true,
+            onClick: () => {
+                setLivePreview((prev) => {
+                    const next = !prev;
+                    try {
+                        localStorage.setItem("hexle-live-preview", String(next));
+                    } catch {
+                        // ignore
+                    }
+                    return next;
+                });
+            },
+        },
+        {
+            id: "share",
+            label: t.share,
+            icon: <Share2 className="h-4 w-4" />,
+            disabled: gameStatus === "playing",
+            onClick: handleShare,
+        },
+        {
+            id: "reveal",
+            label: menuCopy.revealColor,
+            icon: <Flag className="h-4 w-4" />,
+            tone: "danger",
+            dividerBefore: true,
+            disabled: gameStatus !== "playing",
+            onClick: handleGiveUp,
+        },
+    ];
+
     return (
         <GameShell
             title={gameMode === "easy" ? t.titleEagleEye : t.titleClassic}
@@ -254,6 +315,7 @@ export default function HexlePage() {
             helpLabel={t.howToPlay}
             statsLabel={t.stats}
             resetLabel={t.reset}
+            menuItems={menuItems}
             confettiRef={canvasRef}
             toast={toast}
             controls={
@@ -408,7 +470,7 @@ export default function HexlePage() {
                                     style={{
                                         backgroundColor: guess
                                             ? `#${guess}`
-                                            : isCurrent && currentGuess.length === 6
+                                            : livePreview && isCurrent && currentGuess.length === 6
                                                 ? `#${currentGuess}`
                                                 : activeStyle.surfaceMuted,
                                         borderColor: activeStyle.border,

@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Share2, BookOpen, Keyboard, Check, X, ChevronRight, ArrowRightLeft } from "lucide-react";
+import { Share2, BookOpen, Keyboard, Check, X, ChevronRight, ArrowRightLeft, Type, Eye } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
-import { GameShell } from "@/components/game/GameShell";
+import { GameShell, GameMenuItem } from "@/components/game/GameShell";
 import { GameModal } from "@/components/game/GameModal";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
 import { StatTile, ResetConfirmButton } from "@/components/game/StatsWidgets";
@@ -30,14 +30,14 @@ type GameMode = "letras" | "palabras";
 type DirectionMode = "cyr-to-lat" | "lat-to-cyr" | "mixto";
 type InputMethod = "opciones" | "escritura";
 
-const UI_COPY: Record<string, { share: string; cancel: string; answer: string; copied: string; copyFail: string; backspace: string; space: string; findChar: string; recommended: string; newRound: string }> = {
-    es: { share: "Compartir", cancel: "Cancelar", answer: "Respuesta", copied: "Estadísticas copiadas", copyFail: "No se pudo copiar", backspace: "Borrar", space: "Espacio", findChar: "Encuentra la letra:", recommended: "Rec. 40%", newRound: "Siguiente" },
-    de: { share: "Teilen", cancel: "Abbrechen", answer: "Antwort", copied: "Statistiken kopiert", copyFail: "Kopieren fehlgeschlagen", backspace: "Löschen", space: "Leer", findChar: "Finde den Buchstaben:", recommended: "Empf. 40%", newRound: "Weiter" },
-    pl: { share: "Udostępnij", cancel: "Anuluj", answer: "Odpowiedź", copied: "Skopiowano statystyki", copyFail: "Nie udało się skopiować", backspace: "Usuń", space: "Spacja", findChar: "Znajdź literę:", recommended: "Zal. 40%", newRound: "Dalej" },
-    ru: { share: "Поделиться", cancel: "Отмена", answer: "Ответ", copied: "Статистика скопирована", copyFail: "Не удалось скопировать", backspace: "Стереть", space: "Пробел", findChar: "Найди букву:", recommended: "Рек. 40%", newRound: "Далее" },
-    pt: { share: "Partilhar", cancel: "Cancelar", answer: "Resposta", copied: "Estatísticas copiadas", copyFail: "Falha ao copiar", backspace: "Apagar", space: "Espaço", findChar: "Encontra a letra:", recommended: "Rec. 40%", newRound: "Próximo" },
-    uk: { share: "Поділитися", cancel: "Скасувати", answer: "Відповідь", copied: "Статистику скопійовано", copyFail: "Не вдалося скопіювати", backspace: "Стерти", space: "Пробіл", findChar: "Знайди літеру:", recommended: "Рек. 40%", newRound: "Далі" },
-    en: { share: "Share", cancel: "Cancel", answer: "Answer", copied: "Stats copied", copyFail: "Could not copy", backspace: "Backspace", space: "Space", findChar: "Find the letter:", recommended: "Rec. 40%", newRound: "Next" },
+const UI_COPY: Record<string, { share: string; cancel: string; answer: string; copied: string; copyFail: string; backspace: string; space: string; findChar: string; recommended: string; newRound: string; standardFont: string; showMeaning: string }> = {
+    es: { share: "Compartir", cancel: "Cancelar", answer: "Respuesta", copied: "Estadísticas copiadas", copyFail: "No se pudo copiar", backspace: "Borrar", space: "Espacio", findChar: "Encuentra la letra:", recommended: "Rec. 40%", newRound: "Siguiente", standardFont: "Fuente estándar (Playfair Display)", showMeaning: "Mostrar significado (palabras)" },
+    de: { share: "Teilen", cancel: "Abbrechen", answer: "Antwort", copied: "Statistiken kopiert", copyFail: "Kopieren fehlgeschlagen", backspace: "Löschen", space: "Leer", findChar: "Finde den Buchstaben:", recommended: "Empf. 40%", newRound: "Weiter", standardFont: "Standardschrift (Playfair Display)", showMeaning: "Bedeutung anzeigen (Wörter)" },
+    pl: { share: "Udostępnij", cancel: "Anuluj", answer: "Odpowiedź", copied: "Skopiowano statystyki", copyFail: "Nie udało się skopiować", backspace: "Usuń", space: "Spacja", findChar: "Znajdź literę:", recommended: "Zal. 40%", newRound: "Dalej", standardFont: "Standardowa czcionka (Playfair Display)", showMeaning: "Pokaż znaczenie (słowa)" },
+    ru: { share: "Поделиться", cancel: "Отмена", answer: "Ответ", copied: "Статистика скопирована", copyFail: "Не удалось скопировать", backspace: "Стереть", space: "Пробел", findChar: "Найди букву:", recommended: "Рек. 40%", newRound: "Далее", standardFont: "Стандартный шрифт (Playfair Display)", showMeaning: "Показывать перевод (слова)" },
+    pt: { share: "Partilhar", cancel: "Cancelar", answer: "Resposta", copied: "Estatísticas copiadas", copyFail: "Falha ao copiar", backspace: "Apagar", space: "Espaço", findChar: "Encontra a letra:", recommended: "Rec. 40%", newRound: "Próximo", standardFont: "Fonte padrão (Playfair Display)", showMeaning: "Mostrar significado (palavras)" },
+    uk: { share: "Поділитися", cancel: "Скасувати", answer: "Відповідь", copied: "Статистику скопійовано", copyFail: "Не вдалося скопіювати", backspace: "Стерти", space: "Пробіл", findChar: "Знайди літеру:", recommended: "Рек. 40%", newRound: "Далі", standardFont: "Стандартний шрифт (Playfair Display)", showMeaning: "Показувати значення (слова)" },
+    en: { share: "Share", cancel: "Cancel", answer: "Answer", copied: "Stats copied", copyFail: "Could not copy", backspace: "Backspace", space: "Space", findChar: "Find the letter:", recommended: "Rec. 40%", newRound: "Next", standardFont: "Standard font (Playfair Display)", showMeaning: "Show meaning (words)" },
 };
 
 function getPromptFontClass(text: string): string {
@@ -56,6 +56,8 @@ export default function RusoGamePage() {
     const [gameMode, setGameMode] = useState<GameMode>("letras");
     const [direction, setDirection] = useState<DirectionMode>("cyr-to-lat");
     const [inputMethod, setInputMethod] = useState<InputMethod>("opciones");
+    const [useStandardPreviewFont, setUseStandardPreviewFont] = useState(false);
+    const [showWordMeaning, setShowWordMeaning] = useState(true);
 
     const [played, setPlayed] = useState(0);
     const [correctCount, setCorrectCount] = useState(0);
@@ -106,6 +108,12 @@ export default function RusoGamePage() {
             if (lw) setLetterWeights(JSON.parse(lw));
             const ww = localStorage.getItem("ruso-word-weights");
             if (ww) setWordWeights(JSON.parse(ww));
+            if (localStorage.getItem("ruso-standard-preview-font") === "true") {
+                setUseStandardPreviewFont(true);
+            }
+            if (localStorage.getItem("ruso-show-word-meaning") === "false") {
+                setShowWordMeaning(false);
+            }
         } catch {
             // ignore
         }
@@ -275,6 +283,53 @@ export default function RusoGamePage() {
         );
     }
 
+    const menuItems: GameMenuItem[] = [
+        {
+            id: "standard-font",
+            label: ui.standardFont,
+            icon: <Type className="h-4 w-4" />,
+            checked: useStandardPreviewFont,
+            keepOpen: true,
+            dividerBefore: true,
+            onClick: () => {
+                setUseStandardPreviewFont((prev) => {
+                    const next = !prev;
+                    try {
+                        localStorage.setItem("ruso-standard-preview-font", String(next));
+                    } catch {
+                        // ignore
+                    }
+                    return next;
+                });
+            },
+        },
+        {
+            id: "show-meaning",
+            label: ui.showMeaning,
+            icon: <Eye className="h-4 w-4" />,
+            checked: showWordMeaning,
+            keepOpen: true,
+            onClick: () => {
+                setShowWordMeaning((prev) => {
+                    const next = !prev;
+                    try {
+                        localStorage.setItem("ruso-show-word-meaning", String(next));
+                    } catch {
+                        // ignore
+                    }
+                    return next;
+                });
+            },
+        },
+        {
+            id: "share",
+            label: ui.share,
+            icon: <Share2 className="h-4 w-4" />,
+            dividerBefore: true,
+            onClick: handleShare,
+        },
+    ];
+
     return (
         <GameShell
             title={t.title}
@@ -286,6 +341,7 @@ export default function RusoGamePage() {
             helpLabel={t.howToPlay}
             statsLabel={t.stats}
             resetLabel={ui.newRound}
+            menuItems={menuItems}
             confettiRef={canvasRef}
             toast={toast}
             controls={
@@ -360,11 +416,15 @@ export default function RusoGamePage() {
                     {activeDirection === "cyr-to-lat" ? t.cyrToLat : ui.findChar}
                 </span>
 
-                <div className={`font-bold tracking-wide break-words max-w-full ${getPromptFontClass(promptText)}`}>
+                <div
+                    className={`font-bold tracking-wide break-words max-w-full ${getPromptFontClass(promptText)} ${
+                        useStandardPreviewFont && activeDirection === "cyr-to-lat" ? "font-ruso-playfair" : ""
+                    }`}
+                >
                     {promptText}
                 </div>
 
-                {gameMode === "palabras" && currentWord && (
+                {gameMode === "palabras" && currentWord && (showWordMeaning || answered) && (
                     <p style={{ color: activeStyle.textMuted }} className="mt-3 text-xs sm:text-sm font-medium">
                         {t.meaning}: <span className="font-bold" style={{ color: activeStyle.text }}>{currentWord.meanings[gameLang] || currentWord.meanings.es}</span>
                     </p>

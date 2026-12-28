@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { Share2, Search, Globe, Flag, Check, X } from "lucide-react";
+import { Share2, Search, Globe, Flag, Check, X, Lightbulb, Eye } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
-import { GameShell } from "@/components/game/GameShell";
+import { GameShell, GameMenuItem } from "@/components/game/GameShell";
 import { GameModal } from "@/components/game/GameModal";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
 import { StatTile, DistributionBar, ResetConfirmButton } from "@/components/game/StatsWidgets";
@@ -49,6 +49,16 @@ const PLACEHOLDER_FALLBACK: Record<string, string> = {
     pt: "Escreva um país...",
     uk: "Введіть країну...",
     en: "Type a country...",
+};
+
+const MENU_COPY: Record<string, { revealPiece: string; revealCountry: string }> = {
+    es: { revealPiece: "Revelar 1 pieza", revealCountry: "Revelar país" },
+    de: { revealPiece: "1 Teil aufdecken", revealCountry: "Land aufdecken" },
+    pl: { revealPiece: "Odsłoń 1 kawałek", revealCountry: "Odkryj kraj" },
+    ru: { revealPiece: "Открыть 1 часть", revealCountry: "Показать страну" },
+    pt: { revealPiece: "Revelar 1 peça", revealCountry: "Revelar país" },
+    uk: { revealPiece: "Відкрити 1 частину", revealCountry: "Показати країну" },
+    en: { revealPiece: "Reveal 1 piece", revealCountry: "Reveal country" },
 };
 
 export default function BanderadlePage() {
@@ -255,6 +265,52 @@ export default function BanderadlePage() {
         );
     }
 
+    const handleRevealPiece = () => {
+        if (gameStatus !== "playing" || gameMode === "easy") return;
+        setRevealedPieces((prev) => {
+            const hidden = Array.from({ length: MOSAIC_TOTAL }, (_, i) => i).filter((i) => !prev.includes(i));
+            if (hidden.length === 0) return prev;
+            const pick = hidden[Math.floor(Math.random() * hidden.length)];
+            return [...prev, pick];
+        });
+    };
+
+    const handleGiveUp = () => {
+        if (gameStatus !== "playing" || !targetCountry) return;
+        setGameStatus("lost");
+        setRevealedPieces([0, 1, 2, 3, 4, 5]);
+        persistStats(recordBanderadleResult(stats, gameMode, false, Math.max(guesses.length, 1)));
+        setShowResultModal(true);
+    };
+
+    const menuCopy = MENU_COPY[gameLang] || MENU_COPY.es;
+    const menuItems: GameMenuItem[] = [
+        {
+            id: "reveal-piece",
+            label: menuCopy.revealPiece,
+            icon: <Lightbulb className="h-4 w-4" />,
+            dividerBefore: true,
+            disabled: showFullFlag || revealedPieces.length >= MOSAIC_TOTAL,
+            onClick: handleRevealPiece,
+        },
+        {
+            id: "share",
+            label: t.share,
+            icon: <Share2 className="h-4 w-4" />,
+            disabled: gameStatus === "playing",
+            onClick: handleShare,
+        },
+        {
+            id: "reveal-country",
+            label: menuCopy.revealCountry,
+            icon: <Eye className="h-4 w-4" />,
+            tone: "danger",
+            dividerBefore: true,
+            disabled: gameStatus !== "playing",
+            onClick: handleGiveUp,
+        },
+    ];
+
     return (
         <GameShell
             title={gameMode === "easy" ? t.titleEasy : t.titleNormal}
@@ -266,6 +322,7 @@ export default function BanderadlePage() {
             helpLabel={t.howToPlay}
             statsLabel={t.stats}
             resetLabel={t.reset}
+            menuItems={menuItems}
             confettiRef={canvasRef}
             toast={toast}
             controls={
