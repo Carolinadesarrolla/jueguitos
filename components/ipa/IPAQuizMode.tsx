@@ -4,6 +4,7 @@ import React, { useState, useCallback } from "react";
 import { ChevronRight, Check, X, Flame } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
+import { M3Switch } from "@/components/game/M3Switch";
 import {
     type IPACategory,
     type IPAItem,
@@ -119,57 +120,95 @@ export function IPAQuizMode({
     const wasCorrect = answered && selectedId === target.id;
 
     return (
-        <div className="flex flex-col gap-4 w-full">
-            {/* Filters row */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <SegmentedControl
-                    options={scopes}
-                    value={scope}
-                    onChange={(next) => {
-                        setScope(next);
-                        nextQuestion(next, direction, target.id);
-                    }}
-                    ariaLabel={dict.ui.typePrompt}
-                    size="sm"
-                />
-                <div className="flex flex-wrap items-center gap-2">
-                    <SegmentedControl
-                        options={dirOptions}
-                        value={direction}
-                        onChange={(next) => {
-                            setDirection(next);
-                            nextQuestion(scope, next, target.id);
-                        }}
-                        ariaLabel={dict.ui.direction}
-                        size="sm"
-                    />
-                    <button
-                        type="button"
-                        onClick={onToggleHardMode}
-                        aria-pressed={hardMode}
-                        style={{
-                            backgroundColor: hardMode ? activeStyle.dangerBg : activeStyle.surfaceMuted,
-                            borderColor: hardMode ? activeStyle.dangerBorder : activeStyle.border,
-                            color: hardMode ? activeStyle.dangerText : activeStyle.textMuted,
-                        }}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border px-3 text-xs font-bold cursor-pointer transition-colors hover:opacity-90"
+        <div className="flex flex-col gap-5 w-full">
+            {/* Structured Round Settings Card */}
+            <section
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
+                className="flex flex-col gap-3 rounded-3xl border p-4 sm:p-5"
+            >
+                <div className="flex flex-col gap-1.5">
+                    <span
+                        style={{ color: activeStyle.textMuted }}
+                        className="text-[11px] font-bold uppercase tracking-wider px-0.5"
                     >
-                        <Flame className="h-3.5 w-3.5 shrink-0" />
-                        <span>{dict.ui.hardMode}</span>
-                    </button>
+                        {dict.ui.typePrompt}
+                    </span>
+                    <div className="overflow-x-auto scrollbar-none pb-0.5">
+                        <SegmentedControl
+                            options={scopes}
+                            value={scope}
+                            onChange={(next) => {
+                                setScope(next);
+                                nextQuestion(next, direction, target.id);
+                            }}
+                            ariaLabel={dict.ui.typePrompt}
+                            size="sm"
+                            variant="segmented"
+                            showCheck={false}
+                        />
+                    </div>
                 </div>
-            </div>
 
-            {hardMode && (
-                <p style={{ color: activeStyle.dangerText }} className="text-xs font-semibold -mt-1.5">
-                    {dict.ui.hardQuizHint}
-                </p>
-            )}
+                <div
+                    style={{ borderColor: activeStyle.border }}
+                    className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-3 border-t"
+                >
+                    <div className="flex flex-col gap-1.5">
+                        <span
+                            style={{ color: activeStyle.textMuted }}
+                            className="text-[11px] font-bold uppercase tracking-wider px-0.5"
+                        >
+                            {dict.ui.direction}
+                        </span>
+                        <SegmentedControl
+                            options={dirOptions}
+                            value={direction}
+                            onChange={(next) => {
+                                setDirection(next);
+                                nextQuestion(scope, next, target.id);
+                            }}
+                            ariaLabel={dict.ui.direction}
+                            size="sm"
+                            variant="segmented"
+                            showCheck={false}
+                        />
+                    </div>
+
+                    <M3Switch
+                        checked={hardMode}
+                        onChange={onToggleHardMode}
+                        label={dict.ui.hardMode}
+                        icon={<Flame className="h-3.5 w-3.5 shrink-0" />}
+                        tone="danger"
+                    />
+                </div>
+
+                {hardMode && (
+                    <p
+                        style={{
+                            color: activeStyle.dangerText,
+                            backgroundColor: activeStyle.dangerBg,
+                            borderColor: activeStyle.dangerBorder,
+                        }}
+                        className="rounded-xl border px-3 py-2 text-xs font-semibold"
+                    >
+                        {dict.ui.hardQuizHint}
+                    </p>
+                )}
+            </section>
 
             {/* Prompt Card */}
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                className="flex flex-col items-center justify-center gap-3 rounded-3xl border py-8 sm:py-10 px-5 text-center"
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
+                className="flex flex-col items-center justify-center gap-3 rounded-3xl border py-7 sm:py-8 px-5 text-center"
             >
                 {(!hardMode || answered) && (
                     <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold">
@@ -280,7 +319,7 @@ export function IPAQuizMode({
                     type="button"
                     onClick={() => nextQuestion(scope, direction, target.id)}
                     style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold cursor-pointer hover:opacity-90"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-bold cursor-pointer hover:opacity-90 transition-opacity"
                 >
                     <span>{dict.ui.nextBtn}</span>
                     <ChevronRight className="h-4 w-4" />

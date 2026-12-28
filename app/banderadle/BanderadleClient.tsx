@@ -328,28 +328,39 @@ export default function BanderadlePage() {
             confettiRef={canvasRef}
             toast={toast}
             controls={
-                <>
-                    <SegmentedControl<BanderadleMode>
-                        ariaLabel="Modo de juego"
-                        value={gameMode}
-                        onChange={(m) => {
-                            if (m !== gameMode) startNewGame(m);
-                        }}
-                        options={[
-                            { value: "normal", label: t.modeLabelNormal, icon: <Globe className="h-3.5 w-3.5" /> },
-                            { value: "easy", label: t.modeLabelEasy, icon: <Flag className="h-3.5 w-3.5" /> },
-                        ]}
-                    />
-                    <span style={{ color: activeStyle.textMuted }} className="text-xs sm:text-sm font-semibold tabular-nums">
+                <div
+                    style={{ borderColor: activeStyle.border }}
+                    className="flex w-full items-center justify-between gap-3 border-b"
+                >
+                    <div className="flex-1 min-w-0">
+                        <SegmentedControl<BanderadleMode>
+                            ariaLabel="Modo de juego"
+                            value={gameMode}
+                            onChange={(m) => {
+                                if (m !== gameMode) startNewGame(m);
+                            }}
+                            variant="tabs"
+                            hideBorder
+                            options={[
+                                { value: "normal", label: t.modeLabelNormal, icon: <Globe className="h-3.5 w-3.5" /> },
+                                { value: "easy", label: t.modeLabelEasy, icon: <Flag className="h-3.5 w-3.5" /> },
+                            ]}
+                        />
+                    </div>
+                    <span style={{ color: activeStyle.textMuted }} className="text-xs sm:text-sm font-semibold tabular-nums shrink-0 pr-1">
                         {guesses.length} / {BANDERADLE_MAX_ATTEMPTS}
                     </span>
-                </>
+                </div>
             }
         >
             {/* Flag Display Card */}
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                className="flex flex-col items-center justify-center rounded-3xl border p-4 sm:p-6 shadow-xs"
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
+                className="flex flex-col items-center justify-center rounded-3xl border p-5 sm:p-7"
             >
                 <div
                     style={{ borderColor: activeStyle.border, backgroundColor: activeStyle.surfaceMuted }}
@@ -422,21 +433,27 @@ export default function BanderadlePage() {
                                 backgroundColor: activeStyle.card,
                                 borderColor: activeStyle.border,
                                 color: activeStyle.text,
+                                boxShadow: activeStyle.elevationCard,
                             }}
-                            className="w-full h-12 rounded-2xl border pl-10 pr-3 text-sm font-semibold disabled:opacity-50"
+                            className="w-full h-12 rounded-full border pl-10 pr-4 text-sm font-semibold disabled:opacity-50"
                         />
                     </div>
-                    <button
-                        type="submit"
-                        disabled={gameStatus !== "playing" || !query.trim()}
-                        style={{
-                            backgroundColor: activeStyle.accent,
-                            color: activeStyle.btnText,
-                        }}
-                        className="h-12 shrink-0 rounded-2xl px-4 sm:px-5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-40"
-                    >
-                        {t.btnSend}
-                    </button>
+                    {(() => {
+                        const submitDisabled = gameStatus !== "playing" || !query.trim();
+                        return (
+                            <button
+                                type="submit"
+                                disabled={submitDisabled}
+                                style={{
+                                    backgroundColor: submitDisabled ? activeStyle.surfaceHigh : activeStyle.accent,
+                                    color: submitDisabled ? activeStyle.textMuted : activeStyle.btnText,
+                                }}
+                                className="h-12 shrink-0 rounded-full px-5 sm:px-6 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors hover:opacity-90 disabled:cursor-not-allowed"
+                            >
+                                {t.btnSend}
+                            </button>
+                        );
+                    })()}
                 </form>
 
                 {showSuggestions && suggestions.length > 0 && gameStatus === "playing" && (
@@ -547,8 +564,12 @@ export default function BanderadlePage() {
 
                     {/* Desktop crisp table */}
                     <div
-                        style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                        className="hidden md:block overflow-hidden rounded-3xl border shadow-xs"
+                        style={{
+                            backgroundColor: activeStyle.card,
+                            borderColor: activeStyle.border,
+                            boxShadow: activeStyle.elevationCard,
+                        }}
+                        className="hidden md:block overflow-hidden rounded-3xl border"
                     >
                         <div className="overflow-x-auto">
                             <table className="w-full border-collapse text-sm">
@@ -687,7 +708,7 @@ export default function BanderadlePage() {
                         type="button"
                         onClick={() => setShowHelp(false)}
                         style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                        className="mt-1 min-h-[44px] w-full rounded-xl text-sm font-bold cursor-pointer hover:opacity-90"
+                        className="mt-1 min-h-[46px] w-full rounded-full text-sm font-bold cursor-pointer hover:opacity-90"
                     >
                         {t.btnUnderstood}
                     </button>
@@ -782,7 +803,7 @@ export default function BanderadlePage() {
                                 borderColor: activeStyle.border,
                                 color: activeStyle.text,
                             }}
-                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold cursor-pointer hover:opacity-85"
+                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border px-4 text-sm font-bold cursor-pointer hover:opacity-85"
                         >
                             <Share2 className="h-4 w-4" />
                             <span>{t.share}</span>
@@ -791,7 +812,7 @@ export default function BanderadlePage() {
                             type="button"
                             onClick={() => startNewGame()}
                             style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold cursor-pointer hover:opacity-90"
+                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full px-4 text-sm font-bold cursor-pointer hover:opacity-90"
                         >
                             <span>{t.playAgain}</span>
                         </button>

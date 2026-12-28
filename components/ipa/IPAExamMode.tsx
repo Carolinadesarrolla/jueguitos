@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Timer, Play, Share2, Check, X, RotateCcw, Flame, BookmarkPlus } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
+import { M3Switch } from "@/components/game/M3Switch";
 import type { IPACategory } from "@/lib/games/data/ipa";
 import {
     computeExamSummary,
@@ -152,25 +153,41 @@ export function IPAExamMode({
 
     if (phase === "setup") {
         return (
-            <div className="flex flex-col gap-4 w-full">
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                    <SegmentedControl
-                        options={tabs}
-                        value={tab}
-                        onChange={setTab}
-                        ariaLabel={toolsDict.examTitle}
-                        size="sm"
-                    />
-                    <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold tabular-nums">
+            <div className="flex flex-col gap-5 w-full">
+                <div
+                    style={{ borderColor: activeStyle.border }}
+                    className="flex items-end justify-between gap-3 border-b"
+                >
+                    <div className="flex-1 min-w-0">
+                        <SegmentedControl
+                            options={tabs}
+                            value={tab}
+                            onChange={setTab}
+                            ariaLabel={toolsDict.examTitle}
+                            size="sm"
+                            variant="tabs"
+                            hideBorder
+                        />
+                    </div>
+                    <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold tabular-nums pb-2.5 shrink-0">
                         {todayKey}
                     </span>
                 </div>
 
                 <section
-                    style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                    className="flex flex-col items-center gap-4 rounded-3xl border py-8 px-6 text-center"
+                    style={{
+                        backgroundColor: activeStyle.card,
+                        borderColor: activeStyle.border,
+                        boxShadow: activeStyle.elevationCard,
+                    }}
+                    className="flex flex-col items-center gap-5 rounded-3xl border py-9 px-6 text-center"
                 >
-                    <Timer className="h-8 w-8" style={{ color: activeStyle.accent }} />
+                    <div
+                        style={{ backgroundColor: activeStyle.accentSoft, color: activeStyle.onAccentSoft }}
+                        className="inline-flex h-14 w-14 items-center justify-center rounded-2xl"
+                    >
+                        <Timer className="h-7 w-7" />
+                    </div>
                     <div className="flex flex-col gap-1 max-w-md">
                         <h2 className="text-lg sm:text-xl font-bold tracking-tight">
                             {tab === "daily" ? toolsDict.examDailyTab : toolsDict.examCustomTab}
@@ -194,11 +211,17 @@ export function IPAExamMode({
                         </div>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <div
+                        style={{
+                            backgroundColor: activeStyle.surfaceLow,
+                            borderColor: activeStyle.border,
+                        }}
+                        className="flex flex-wrap items-center justify-center gap-4 rounded-2xl border px-4 py-3.5 w-full max-w-lg"
+                    >
                         {tab === "custom" && (
                             <div className="flex items-center gap-2">
                                 <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold">
-                                    {toolsDict.examLengthLabel}:
+                                    {toolsDict.examLengthLabel}
                                 </span>
                                 <SegmentedControl
                                     options={lengthOptions}
@@ -206,48 +229,35 @@ export function IPAExamMode({
                                     onChange={(v) => setLength(Number(v) as 10 | 20 | 30)}
                                     ariaLabel={toolsDict.examLengthLabel}
                                     size="sm"
+                                    variant="segmented"
                                 />
                             </div>
                         )}
 
                         {tab === "custom" && (
-                            <button
-                                type="button"
-                                onClick={() => setTimed((v) => !v)}
-                                aria-pressed={timed}
-                                style={{
-                                    backgroundColor: timed ? activeStyle.accentSoft : activeStyle.surfaceMuted,
-                                    borderColor: timed ? activeStyle.accent : activeStyle.border,
-                                    color: timed ? activeStyle.accent : activeStyle.textMuted,
-                                }}
-                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer"
-                            >
-                                <Timer className="h-3.5 w-3.5" />
-                                <span>{toolsDict.examTimerLabel}</span>
-                            </button>
+                            <M3Switch
+                                checked={timed}
+                                onChange={() => setTimed((v) => !v)}
+                                label={toolsDict.examTimerLabel}
+                                icon={<Timer className="h-3.5 w-3.5" />}
+                                tone="accent"
+                            />
                         )}
 
-                        <button
-                            type="button"
-                            onClick={() => setHard((v) => !v)}
-                            aria-pressed={hard}
-                            style={{
-                                backgroundColor: hard ? activeStyle.dangerBg : activeStyle.surfaceMuted,
-                                borderColor: hard ? activeStyle.dangerBorder : activeStyle.border,
-                                color: hard ? activeStyle.dangerText : activeStyle.textMuted,
-                            }}
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer"
-                        >
-                            <Flame className="h-3.5 w-3.5" />
-                            <span>{toolsDict.examHardLabel}</span>
-                        </button>
+                        <M3Switch
+                            checked={hard}
+                            onChange={() => setHard((v) => !v)}
+                            label={toolsDict.examHardLabel}
+                            icon={<Flame className="h-3.5 w-3.5" />}
+                            tone="danger"
+                        />
                     </div>
 
                     <button
                         type="button"
                         onClick={handleStart}
                         style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                        className="mt-2 inline-flex min-h-[46px] min-w-[200px] items-center justify-center gap-2 rounded-2xl px-6 text-sm font-bold cursor-pointer hover:opacity-90"
+                        className="mt-1 inline-flex min-h-[48px] min-w-[220px] items-center justify-center gap-2 rounded-full px-7 text-sm font-bold cursor-pointer hover:opacity-90 transition-opacity"
                     >
                         <Play className="h-4 w-4" />
                         <span>{toolsDict.examStartBtn}</span>
@@ -274,7 +284,11 @@ export function IPAExamMode({
 
         return (
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
                 className="flex flex-col gap-5 rounded-3xl border p-6"
             >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -364,7 +378,7 @@ export function IPAExamMode({
                                 borderColor: activeStyle.warningBorder,
                                 color: activeStyle.warningText,
                             }}
-                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold cursor-pointer disabled:opacity-60"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 text-xs font-bold cursor-pointer disabled:opacity-60"
                         >
                             <BookmarkPlus className="h-4 w-4" />
                             <span>
@@ -380,7 +394,7 @@ export function IPAExamMode({
                             borderColor: activeStyle.border,
                             color: activeStyle.text,
                         }}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold cursor-pointer hover:opacity-85"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 text-xs font-bold cursor-pointer hover:opacity-85"
                     >
                         <Share2 className="h-4 w-4" />
                         <span>{toolsDict.examShareBtn}</span>
@@ -389,7 +403,7 @@ export function IPAExamMode({
                         type="button"
                         onClick={() => setPhase("setup")}
                         style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold cursor-pointer hover:opacity-90"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 text-xs font-bold cursor-pointer hover:opacity-90"
                     >
                         <RotateCcw className="h-4 w-4" />
                         <span>{toolsDict.examNewBtn}</span>
@@ -427,8 +441,12 @@ export function IPAExamMode({
             </div>
 
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                className="flex flex-col items-center justify-center gap-3 rounded-3xl border py-8 px-5 text-center"
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
+                className="flex flex-col items-center justify-center gap-3 rounded-3xl border py-9 px-5 text-center"
             >
                 {q.direction === "sym-to-name" ? (
                     <div className="flex items-center justify-center gap-4">

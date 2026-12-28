@@ -32,32 +32,40 @@ export function IPATranscriptionPlaceholder({
     ];
 
     return (
-        <div className="flex flex-col gap-4 w-full" data-status={TRANSCRIPTION_MODE_STATUS}>
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-col gap-5 w-full" data-status={TRANSCRIPTION_MODE_STATUS}>
+            <div className="flex flex-col gap-3">
                 <SegmentedControl
                     options={subOptions}
                     value={subMode}
                     onChange={setSubMode}
                     ariaLabel={toolsDict.transcriptionTitle}
                     size="sm"
+                    variant="tabs"
                 />
                 {subMode === "words" && (
-                    <SegmentedControl
-                        options={txOptions}
-                        value={txMode}
-                        onChange={setTxMode}
-                        ariaLabel={toolsDict.txWordMode}
-                        size="sm"
-                    />
+                    <div className="flex items-center">
+                        <SegmentedControl
+                            options={txOptions}
+                            value={txMode}
+                            onChange={setTxMode}
+                            ariaLabel={toolsDict.txWordMode}
+                            size="sm"
+                            variant="segmented"
+                        />
+                    </div>
                 )}
             </div>
 
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
                 className="flex flex-col items-center justify-center gap-3.5 rounded-3xl border py-12 px-6 text-center"
             >
                 <div
-                    style={{ backgroundColor: activeStyle.accentSoft, color: activeStyle.accent }}
+                    style={{ backgroundColor: activeStyle.accentSoft, color: activeStyle.onAccentSoft }}
                     className="inline-flex h-12 w-12 items-center justify-center rounded-2xl"
                 >
                     {subMode === "words" ? (

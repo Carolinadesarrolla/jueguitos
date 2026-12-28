@@ -3,37 +3,42 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #FFF0F5;
-  --foreground: #4A1525;
+  --background: #F6F7FA;
+  --foreground: #191C22;
 
-  --jg-bg: #FFF0F5;
+  --jg-bg: #F6F7FA;
   --jg-card: #FFFFFF;
-  --jg-surface-muted: #FFEAF1;
-  --jg-text: #4A1525;
-  --jg-text-muted: #7F4F61;
-  --jg-border: #F4C4D2;
-  --jg-key-bg: #FFE4EC;
-  --jg-key-hover: #FFCCD9;
-  --jg-accent: #D94689;
-  --jg-accent-soft: rgba(217, 70, 137, 0.12);
+  --jg-surface-low: #F9FAFC;
+  --jg-surface-muted: #EEF0F4;
+  --jg-surface-high: #E5E8EF;
+  --jg-text: #191C22;
+  --jg-text-muted: #4A4F5A;
+  --jg-border: #D8DCE5;
+  --jg-outline: #757A86;
+  --jg-key-bg: #EEF0F4;
+  --jg-key-hover: #E1E4EC;
+  --jg-accent: #C2186A;
+  --jg-accent-soft: #FCE4EF;
+  --jg-on-accent-soft: #7D0B42;
   --jg-btn-text: #FFFFFF;
-  --jg-gold: #D4A017;
+  --jg-gold: #B8860B;
+  --jg-elevation-card: 0 1px 2px rgba(25, 28, 34, 0.05), 0 1px 3px rgba(25, 28, 34, 0.04);
 
-  --jg-success-bg: #E6F6EC;
-  --jg-success-border: #86CFA1;
-  --jg-success-text: #165B31;
+  --jg-success-bg: #E3F4E8;
+  --jg-success-border: #5BA874;
+  --jg-success-text: #0E4F24;
 
-  --jg-warning-bg: #FEF6E0;
-  --jg-warning-border: #E8C468;
-  --jg-warning-text: #6E4F00;
+  --jg-warning-bg: #FDF2D8;
+  --jg-warning-border: #CCA035;
+  --jg-warning-text: #5C4000;
 
-  --jg-danger-bg: #FDECEC;
-  --jg-danger-border: #EA9B9B;
-  --jg-danger-text: #8A2020;
+  --jg-danger-bg: #FCEAEA;
+  --jg-danger-border: #D96666;
+  --jg-danger-text: #8C1D18;
 
-  --jg-info-bg: #EBF3FE;
-  --jg-info-border: #96BEF0;
-  --jg-info-text: #194785;
+  --jg-info-bg: #E7F0FD;
+  --jg-info-border: #6495DF;
+  --jg-info-text: #133C75;
 }
 
 @font-face {
@@ -84,8 +89,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "JueguitosKalam", "JueguitosComfortaa", var(--font-montserrat-alternates), system-ui, -apple-system, sans-serif;
-  --font-mono: "JueguitosKalam", "JueguitosComfortaa", var(--font-montserrat-alternates), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "JueguitosComfortaa", var(--font-montserrat-alternates), system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 html,
@@ -97,8 +102,19 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+html[data-theme-style="pastel"] body {
+  font-family: "JueguitosKalam", "JueguitosComfortaa", var(--font-montserrat-alternates), system-ui, -apple-system, sans-serif;
+}
+
+html[data-theme-style="material3"] h1,
+html[data-theme-style="material3"] h2,
+html[data-theme-style="material3"] h3,
+html[data-theme-style="material3"] .font-display {
+  font-family: "JueguitosComfortaa", var(--font-montserrat-alternates), system-ui, -apple-system, sans-serif;
+}
+
 .font-ruso-playfair {
-  font-family: "JueguitosPlayfairCyr", "JueguitosKalam", var(--font-montserrat-alternates), system-ui, -apple-system, sans-serif;
+  font-family: "JueguitosPlayfairCyr", var(--font-montserrat-alternates), system-ui, -apple-system, sans-serif;
 }
 
 .font-ipa {
@@ -106,8 +122,20 @@ body {
   font-feature-settings: "kern" 1, "liga" 1, "mark" 1, "mkmk" 1;
 }
 
+/* Clean geometric sans for compact UI badges like "M3" where rounded display M looks lowercase */
+.font-ui-sans {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
 body {
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Crisp M3 surface utility */
+.m3-card {
+  background-color: var(--jg-card);
+  border-color: var(--jg-border);
+  box-shadow: var(--jg-elevation-card);
 }
 
 /* Focus ring consistency */

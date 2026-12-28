@@ -25,7 +25,7 @@ function AppFooter() {
             style={{
                 borderColor: activeStyle.border,
                 color: activeStyle.textMuted,
-                backgroundColor: isSoviet ? activeStyle.card : undefined,
+                backgroundColor: activeStyle.surfaceLow,
             }}
             className={`mt-auto w-full ${isSoviet ? "" : "border-t"}`}
         >

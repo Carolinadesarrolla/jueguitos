@@ -125,9 +125,9 @@ test("IPA keyboard combines diacritics, prevents duplicate marks, and removes fu
     assert.equal(text, "t\u02b0");
 });
 
-test("transcription and minimal pair structure evaluates accurately and stays marked coming soon", () => {
-    assert.equal(TRANSCRIPTION_MODE_STATUS, "coming_soon");
-    assert.equal(TRANSCRIPTION_BANK.length, 0);
+test("transcription and minimal pair structure evaluates accurately and is ready with USAL bank", () => {
+    assert.equal(TRANSCRIPTION_MODE_STATUS, "ready");
+    assert.ok(TRANSCRIPTION_BANK.length >= 30);
 
     assert.equal(normalizeIPAInput("/'pe.ɾo/", "broad"), "ˈpeɾo");
     const evalOk = evaluateTranscription("/ˈpe.ɾo/", "'peɾo", "broad");

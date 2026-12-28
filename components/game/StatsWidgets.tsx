@@ -11,7 +11,8 @@ interface StatTileProps {
 }
 
 export function StatTile({ label, value, tone = "default" }: StatTileProps) {
-    const { activeStyle } = useGameConfig();
+    const { activeStyle, themeStyle } = useGameConfig();
+    const isM3 = themeStyle === "material3";
 
     const colorMap = {
         default: activeStyle.text,
@@ -24,9 +25,9 @@ export function StatTile({ label, value, tone = "default" }: StatTileProps) {
         <div
             style={{
                 backgroundColor: activeStyle.surfaceMuted,
-                borderColor: activeStyle.border,
+                borderColor: isM3 ? "transparent" : activeStyle.border,
             }}
-            className="flex flex-col items-center justify-center rounded-2xl border px-2.5 py-3 text-center"
+            className="flex flex-col items-center justify-center rounded-2xl border px-3 py-3.5 text-center"
         >
             <span
                 style={{ color: colorMap[tone] }}
@@ -36,7 +37,7 @@ export function StatTile({ label, value, tone = "default" }: StatTileProps) {
             </span>
             <span
                 style={{ color: activeStyle.textMuted }}
-                className="mt-1 text-[11px] font-semibold leading-tight"
+                className="mt-1 text-xs font-medium leading-tight"
             >
                 {label}
             </span>
@@ -56,13 +57,13 @@ export function DistributionBar({ label, count, maxCount, highlight = false }: D
     const pct = maxCount > 0 ? Math.max((count / maxCount) * 100, count > 0 ? 12 : 0) : 0;
 
     return (
-        <div className="flex items-center gap-2.5 text-xs font-bold">
+        <div className="flex items-center gap-2.5 text-xs font-semibold">
             <span style={{ color: activeStyle.textMuted }} className="w-5 text-right tabular-nums shrink-0">
                 {label}
             </span>
             <div
                 style={{ backgroundColor: activeStyle.surfaceMuted }}
-                className="flex-1 h-7 rounded-lg overflow-hidden"
+                className="flex-1 h-7 rounded-full overflow-hidden"
             >
                 <div
                     style={{
@@ -70,11 +71,11 @@ export function DistributionBar({ label, count, maxCount, highlight = false }: D
                         backgroundColor: highlight
                             ? activeStyle.accent
                             : count > 0
-                                ? activeStyle.keyHover
+                                ? activeStyle.accentSoft
                                 : "transparent",
-                        color: highlight ? activeStyle.btnText : activeStyle.text,
+                        color: highlight ? activeStyle.btnText : activeStyle.onAccentSoft,
                     }}
-                    className="h-full flex items-center justify-end px-2.5 rounded-lg tabular-nums transition-all duration-300"
+                    className="h-full flex items-center justify-end px-2.5 rounded-full tabular-nums transition-all duration-300"
                 >
                     {count}
                 </div>

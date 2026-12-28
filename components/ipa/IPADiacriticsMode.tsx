@@ -4,6 +4,7 @@ import React, { useState, useCallback } from "react";
 import { ChevronRight, Check, X, Flame } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
+import { M3Switch } from "@/components/game/M3Switch";
 import {
     DIACRITICS,
     type IPADiacritic,
@@ -129,58 +130,83 @@ export function IPADiacriticsMode({
             : selectedId === target.id);
 
     return (
-        <div className="flex flex-col gap-4 w-full">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                    <SegmentedControl
-                        options={subOptions}
-                        value={subMode}
-                        onChange={(next) => {
-                            setSubMode(next);
-                            nextRound(next, scope, target.id);
-                        }}
-                        ariaLabel={dict.ui.diacriticsTitle}
-                        size="sm"
-                    />
-                    {subMode === "identify" && (
-                        <SegmentedControl
-                            options={scopeOptions}
-                            value={scope}
-                            onChange={(next) => {
-                                setScope(next);
-                                nextRound(subMode, next, target.id);
-                            }}
-                            ariaLabel={dict.ui.typePrompt}
-                            size="sm"
-                        />
-                    )}
-                </div>
-                <button
-                    type="button"
-                    onClick={onToggleHardMode}
-                    aria-pressed={hardMode}
-                    style={{
-                        backgroundColor: hardMode ? activeStyle.dangerBg : activeStyle.surfaceMuted,
-                        borderColor: hardMode ? activeStyle.dangerBorder : activeStyle.border,
-                        color: hardMode ? activeStyle.dangerText : activeStyle.textMuted,
+        <div className="flex flex-col gap-5 w-full">
+            {/* Primary sub-mode tabs */}
+            <div className="flex flex-col gap-3">
+                <SegmentedControl
+                    options={subOptions}
+                    value={subMode}
+                    onChange={(next) => {
+                        setSubMode(next);
+                        nextRound(next, scope, target.id);
                     }}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border px-3 text-xs font-bold cursor-pointer transition-colors hover:opacity-90"
-                >
-                    <Flame className="h-3.5 w-3.5 shrink-0" />
-                    <span>{dict.ui.hardMode}</span>
-                </button>
-            </div>
+                    ariaLabel={dict.ui.diacriticsTitle}
+                    size="sm"
+                    variant="tabs"
+                />
 
-            {hardMode && (
-                <p style={{ color: activeStyle.dangerText }} className="text-xs font-semibold -mt-1.5">
-                    {dict.ui.hardDiacriticsHint}
-                </p>
-            )}
+                {/* Round Settings Card */}
+                <section
+                    style={{
+                        backgroundColor: activeStyle.card,
+                        borderColor: activeStyle.border,
+                        boxShadow: activeStyle.elevationCard,
+                    }}
+                    className="flex flex-col gap-3 rounded-3xl border p-4"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        {subMode === "identify" ? (
+                            <div className="overflow-x-auto scrollbar-none pb-0.5">
+                                <SegmentedControl
+                                    options={scopeOptions}
+                                    value={scope}
+                                    onChange={(next) => {
+                                        setScope(next);
+                                        nextRound(subMode, next, target.id);
+                                    }}
+                                    ariaLabel={dict.ui.typePrompt}
+                                    size="sm"
+                                    variant="segmented"
+                                    showCheck={false}
+                                />
+                            </div>
+                        ) : (
+                            <span style={{ color: activeStyle.textMuted }} className="text-xs font-medium">
+                                {dict.ui.diacriticsTitle}
+                            </span>
+                        )}
+                        <M3Switch
+                            checked={hardMode}
+                            onChange={onToggleHardMode}
+                            label={dict.ui.hardMode}
+                            icon={<Flame className="h-3.5 w-3.5 shrink-0" />}
+                            tone="danger"
+                        />
+                    </div>
+
+                    {hardMode && (
+                        <p
+                            style={{
+                                color: activeStyle.dangerText,
+                                backgroundColor: activeStyle.dangerBg,
+                                borderColor: activeStyle.dangerBorder,
+                            }}
+                            className="rounded-xl border px-3 py-2 text-xs font-semibold"
+                        >
+                            {dict.ui.hardDiacriticsHint}
+                        </p>
+                    )}
+                </section>
+            </div>
 
             {/* Interactive Stage Card */}
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                className="flex flex-col items-center justify-center gap-3 rounded-3xl border py-8 px-5 text-center"
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
+                className="flex flex-col items-center justify-center gap-3 rounded-3xl border py-6 sm:py-7 px-5 text-center"
             >
                 {(!hardMode || answered) && (
                     <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold">
@@ -364,7 +390,7 @@ export function IPADiacriticsMode({
                     type="button"
                     onClick={() => nextRound(subMode, scope, target.id)}
                     style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold cursor-pointer hover:opacity-90"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-bold cursor-pointer hover:opacity-90 transition-opacity"
                 >
                     <span>{dict.ui.nextBtn}</span>
                     <ChevronRight className="h-4 w-4" />

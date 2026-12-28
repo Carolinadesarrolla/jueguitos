@@ -76,7 +76,11 @@ export function IPAReviewMode({
         return (
             <section
                 key={`empty-${sessionSeed}`}
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
                 className="flex flex-col items-center justify-center gap-3 rounded-3xl border py-12 px-6 text-center"
             >
                 <CheckCircle2 className="h-9 w-9" style={{ color: activeStyle.successText }} />
@@ -92,7 +96,7 @@ export function IPAReviewMode({
                         borderColor: activeStyle.border,
                         color: activeStyle.text,
                     }}
-                    className="mt-1 inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-4 text-xs font-bold cursor-pointer hover:opacity-85"
+                    className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-xs font-bold cursor-pointer hover:opacity-85"
                 >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>{toolsDict.reviewStartAgain}</span>
@@ -104,7 +108,11 @@ export function IPAReviewMode({
     if (isFinished) {
         return (
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
                 className="flex flex-col items-center justify-center gap-3 rounded-3xl border py-12 px-6 text-center"
             >
                 <CheckCircle2 className="h-9 w-9" style={{ color: activeStyle.successText }} />
@@ -119,7 +127,7 @@ export function IPAReviewMode({
                         backgroundColor: activeStyle.accent,
                         color: activeStyle.btnText,
                     }}
-                    className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-sm font-bold cursor-pointer hover:opacity-90"
+                    className="mt-1 inline-flex min-h-[46px] items-center gap-2 rounded-full px-6 text-sm font-bold cursor-pointer hover:opacity-90"
                 >
                     <RotateCcw className="h-4 w-4" />
                     <span>{toolsDict.reviewStartAgain}</span>
@@ -176,7 +184,11 @@ export function IPAReviewMode({
             </div>
 
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
                 className="flex flex-col items-center justify-center gap-4 rounded-3xl border py-10 px-6 text-center"
             >
                 <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold">
@@ -222,7 +234,7 @@ export function IPAReviewMode({
                     type="button"
                     onClick={() => setRevealed(true)}
                     style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold cursor-pointer hover:opacity-90"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-bold cursor-pointer hover:opacity-90 transition-opacity"
                 >
                     <Eye className="h-4 w-4" />
                     <span>{toolsDict.reviewShowAnswer}</span>

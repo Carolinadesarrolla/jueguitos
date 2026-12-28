@@ -112,7 +112,7 @@ export function IPASymbol({ item, className = "", brackets = false, label }: IPA
         const isCorner = item.id === "d_no_audible";
         const isThrough = item.id === "d_velar_or_phar";
         const circleCx = isCorner ? 10.4 : 12;
-        const circleOpacity = isThrough ? 0.42 : 0.56;
+        const circleOpacity = isThrough ? 0.5 : 0.78;
 
         return (
             <svg
@@ -134,8 +134,10 @@ export function IPASymbol({ item, className = "", brackets = false, label }: IPA
                     cx={circleCx}
                     cy="12"
                     r="3.85"
-                    strokeWidth="1.25"
-                    strokeDasharray="1.85 1.75"
+                    fill="none"
+                    strokeWidth="0.95"
+                    strokeLinecap="round"
+                    strokeDasharray="0.01 2.00586"
                     opacity={circleOpacity}
                 />
                 {renderCombiningMarkPath(item.id)}

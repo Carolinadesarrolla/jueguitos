@@ -130,10 +130,14 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
         <div className="flex flex-col gap-4 w-full">
             {/* Live Composition Stage */}
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                className="flex flex-col gap-3 rounded-3xl border p-4 sm:p-5"
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
+                className="flex flex-col gap-3.5 rounded-3xl border p-4 sm:p-5"
             >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-col gap-0.5 min-w-0">
                         <h2 className="text-base sm:text-lg font-bold tracking-tight">
                             {toolsDict.keyboardTitle}
@@ -148,15 +152,17 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
                         onChange={setWrapper}
                         ariaLabel={toolsDict.keyboardTitle}
                         size="sm"
+                        variant="segmented"
+                        showCheck={false}
                     />
                 </div>
 
                 <div
                     style={{
-                        backgroundColor: activeStyle.surfaceMuted,
+                        backgroundColor: activeStyle.surfaceLow,
                         borderColor: activeStyle.border,
                     }}
-                    className="flex min-h-[92px] items-center justify-center rounded-2xl border px-4 py-4 overflow-x-auto"
+                    className="flex min-h-[96px] items-center justify-center rounded-2xl border px-4 py-4 overflow-x-auto"
                 >
                     {text ? (
                         <span className="font-ipa text-3xl sm:text-5xl font-medium tracking-wide whitespace-pre">
@@ -169,18 +175,21 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
                     )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div
+                    style={{ borderColor: activeStyle.border }}
+                    className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t"
+                >
                     <div className="flex flex-wrap items-center gap-1.5">
                         <button
                             type="button"
                             onClick={handleUndo}
                             disabled={history.length === 0}
                             style={{
-                                backgroundColor: activeStyle.surfaceMuted,
-                                borderColor: activeStyle.border,
-                                color: activeStyle.text,
+                                backgroundColor: history.length === 0 ? activeStyle.surfaceHigh : activeStyle.surfaceMuted,
+                                borderColor: history.length === 0 ? "transparent" : activeStyle.border,
+                                color: history.length === 0 ? activeStyle.textMuted : activeStyle.text,
                             }}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-85"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold cursor-pointer disabled:cursor-not-allowed hover:opacity-85 disabled:hover:opacity-100"
                         >
                             <Undo2 className="h-3.5 w-3.5" />
                             <span>{toolsDict.kbUndo}</span>
@@ -193,7 +202,7 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
                                 borderColor: activeStyle.border,
                                 color: activeStyle.text,
                             }}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer hover:opacity-85"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold cursor-pointer hover:opacity-85"
                         >
                             <Space className="h-3.5 w-3.5" />
                             <span>{toolsDict.kbSpace}</span>
@@ -203,11 +212,11 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
                             onClick={handleBackspace}
                             disabled={!text}
                             style={{
-                                backgroundColor: activeStyle.surfaceMuted,
-                                borderColor: activeStyle.border,
-                                color: activeStyle.text,
+                                backgroundColor: !text ? activeStyle.surfaceHigh : activeStyle.surfaceMuted,
+                                borderColor: !text ? "transparent" : activeStyle.border,
+                                color: !text ? activeStyle.textMuted : activeStyle.text,
                             }}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-85"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold cursor-pointer disabled:cursor-not-allowed hover:opacity-85 disabled:hover:opacity-100"
                         >
                             <Delete className="h-3.5 w-3.5" />
                             <span>{toolsDict.kbBackspace}</span>
@@ -217,11 +226,11 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
                             onClick={handleClear}
                             disabled={!text}
                             style={{
-                                backgroundColor: activeStyle.surfaceMuted,
-                                borderColor: activeStyle.border,
-                                color: activeStyle.dangerText,
+                                backgroundColor: !text ? activeStyle.surfaceHigh : activeStyle.surfaceMuted,
+                                borderColor: !text ? "transparent" : activeStyle.border,
+                                color: !text ? activeStyle.textMuted : activeStyle.dangerText,
                             }}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-85"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold cursor-pointer disabled:cursor-not-allowed hover:opacity-85 disabled:hover:opacity-100"
                         >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>{toolsDict.kbClear}</span>
@@ -233,10 +242,10 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
                         onClick={() => text && onCopy(formattedOutput)}
                         disabled={!text}
                         style={{
-                            backgroundColor: activeStyle.accent,
-                            color: activeStyle.btnText,
+                            backgroundColor: !text ? activeStyle.surfaceHigh : activeStyle.accent,
+                            color: !text ? activeStyle.textMuted : activeStyle.btnText,
                         }}
-                        className="inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
+                        className="inline-flex min-h-[40px] items-center gap-2 rounded-full px-5 text-xs font-bold cursor-pointer disabled:cursor-not-allowed hover:opacity-90 disabled:hover:opacity-100"
                     >
                         <Copy className="h-3.5 w-3.5" />
                         <span>{toolsDict.kbCopy}</span>
@@ -252,12 +261,17 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
                     onChange={setCategory}
                     ariaLabel={toolsDict.keyboardTitle}
                     size="sm"
+                    variant="tabs"
                 />
             </div>
 
             {/* Key Grid */}
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
                 className="rounded-3xl border p-3.5 sm:p-5"
             >
                 <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">

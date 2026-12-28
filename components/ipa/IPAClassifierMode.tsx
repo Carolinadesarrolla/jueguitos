@@ -3,6 +3,8 @@
 import React, { useState, useCallback, useMemo } from "react";
 import { Check, Eye, ChevronRight, Flame } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
+import { M3Switch } from "@/components/game/M3Switch";
+import { CAZAFONOS_NAV_UI } from "@/lib/games/cazafonos-nav";
 import {
     IPA_BACKNESS,
     IPA_HEIGHTS,
@@ -58,7 +60,7 @@ export function IPAClassifierMode({
     onRoundCompleteModal,
     initialScopes = ["pulmonic"],
 }: IPAClassifierModeProps) {
-    const { activeStyle } = useGameConfig();
+    const { activeStyle, themeStyle } = useGameConfig();
 
     const safeInitial = initialScopes.length > 0 ? initialScopes : (["pulmonic"] as ClassifierCategory[]);
     const [selectedScopes, setSelectedScopes] = useState<ClassifierCategory[]>(safeInitial);
@@ -321,81 +323,123 @@ export function IPAClassifierMode({
 
     const fields = selectedCat ? getFieldDefs(selectedCat) : [];
 
+    const navUi = CAZAFONOS_NAV_UI[lang] || CAZAFONOS_NAV_UI.es;
+    const isM3 = themeStyle === "material3";
+
     return (
-        <div className="flex flex-col gap-4 w-full">
-            {/* Multi-select scope bar + Hard mode toggle + attempts */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={dict.ui.typePrompt}>
-                    {ALL_CLASSIFIER_CATEGORIES.map((cat) => {
-                        const active = selectedScopes.includes(cat);
-                        return (
-                            <button
-                                key={cat}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => handleToggleScope(cat)}
-                                style={{
-                                    backgroundColor: active ? activeStyle.accent : activeStyle.surfaceMuted,
-                                    borderColor: active ? activeStyle.accent : activeStyle.border,
-                                    color: active ? activeStyle.btnText : activeStyle.textMuted,
-                                }}
-                                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer transition-colors hover:opacity-90"
-                            >
-                                {active && <Check className="h-3 w-3 shrink-0" />}
-                                <span className="hidden sm:inline">{dict.categories[cat]}</span>
-                                <span className="sm:hidden">{dict.categoriesShort[cat]}</span>
-                            </button>
-                        );
-                    })}
-                    <button
-                        type="button"
-                        onClick={handleSelectAll}
-                        aria-pressed={allSelected}
-                        style={{
-                            backgroundColor: allSelected ? activeStyle.card : "transparent",
-                            borderColor: activeStyle.border,
-                            color: allSelected ? activeStyle.text : activeStyle.textMuted,
-                        }}
-                        className="inline-flex min-h-[34px] items-center rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer transition-colors hover:opacity-85"
-                    >
-                        {dict.ui.filterAll}
-                    </button>
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                    <button
-                        type="button"
-                        onClick={onToggleHardMode}
-                        aria-pressed={hardMode}
-                        style={{
-                            backgroundColor: hardMode ? activeStyle.dangerBg : activeStyle.surfaceMuted,
-                            borderColor: hardMode ? activeStyle.dangerBorder : activeStyle.border,
-                            color: hardMode ? activeStyle.dangerText : activeStyle.textMuted,
-                        }}
-                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold cursor-pointer transition-colors hover:opacity-90"
-                    >
-                        <Flame className="h-3.5 w-3.5 shrink-0" />
-                        <span>{dict.ui.hardMode}</span>
-                    </button>
-                    <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold tabular-nums whitespace-nowrap">
-                        {dict.ui.symbolsCount(pool.length)} ·{" "}
-                        <strong style={{ color: attemptsLeft === 1 ? activeStyle.dangerText : activeStyle.text }}>
-                            {attemptsLeft === 1 ? dict.ui.attemptsSingle : dict.ui.attemptsLeft(attemptsLeft)}
-                        </strong>
-                    </span>
-                </div>
-            </div>
-
-            {hardMode && (
-                <p style={{ color: activeStyle.dangerText }} className="text-xs font-semibold -mt-1.5">
-                    {dict.ui.hardClassifierHint}
-                </p>
-            )}
-
-            {/* Target Phone Card */}
+        <div className="flex flex-col gap-5 w-full">
+            {/* Single Structured Round Settings Panel */}
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                className="flex flex-col items-center justify-center gap-2 rounded-3xl border py-8 sm:py-10 px-4 text-center"
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
+                className="rounded-3xl border p-4 sm:p-5 flex flex-col gap-3"
+            >
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                        <span
+                            style={{ color: activeStyle.textMuted }}
+                            className="text-[11px] font-bold uppercase tracking-wider px-0.5"
+                        >
+                            {navUi.configLabel}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={dict.ui.typePrompt}>
+                            {ALL_CLASSIFIER_CATEGORIES.map((cat) => {
+                                const active = selectedScopes.includes(cat);
+                                return (
+                                    <button
+                                        key={cat}
+                                        type="button"
+                                        aria-pressed={active}
+                                        onClick={() => handleToggleScope(cat)}
+                                        style={{
+                                            backgroundColor: active ? activeStyle.accentSoft : "transparent",
+                                            borderColor: active ? (isM3 ? "transparent" : activeStyle.accent) : activeStyle.border,
+                                            color: active ? activeStyle.onAccentSoft : activeStyle.textMuted,
+                                        }}
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold cursor-pointer transition-colors hover:opacity-90"
+                                    >
+                                        {active && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />}
+                                        <span className="hidden sm:inline">{dict.categories[cat]}</span>
+                                        <span className="sm:hidden">{dict.categoriesShort[cat]}</span>
+                                    </button>
+                                );
+                            })}
+                            <button
+                                type="button"
+                                onClick={handleSelectAll}
+                                aria-pressed={allSelected}
+                                style={{
+                                    backgroundColor: allSelected ? activeStyle.surfaceHigh : "transparent",
+                                    borderColor: activeStyle.border,
+                                    color: allSelected ? activeStyle.text : activeStyle.textMuted,
+                                }}
+                                className="inline-flex h-8 items-center rounded-lg border px-2.5 text-xs font-semibold cursor-pointer transition-colors hover:opacity-85"
+                            >
+                                {dict.ui.filterAll}
+                            </button>
+                        </div>
+                    </div>
+
+                    <M3Switch
+                        checked={hardMode}
+                        onChange={onToggleHardMode}
+                        label={dict.ui.hardMode}
+                        icon={<Flame className="h-3.5 w-3.5 shrink-0" />}
+                        tone="danger"
+                    />
+                </div>
+
+                <div
+                    style={{ borderColor: activeStyle.border, color: activeStyle.textMuted }}
+                    className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t text-xs font-medium tabular-nums"
+                >
+                    <span>{dict.ui.symbolsCount(pool.length)}</span>
+                    <div className="flex items-center gap-2.5">
+                        <span
+                            className="inline-flex items-center gap-1 w-24"
+                            aria-hidden="true"
+                        >
+                            {Array.from({ length: maxAttempts }).map((_, i) => {
+                                const remaining = i < attemptsLeft;
+                                return (
+                                    <span
+                                        key={i}
+                                        style={{
+                                            backgroundColor: remaining
+                                                ? attemptsLeft === 1
+                                                    ? activeStyle.dangerText
+                                                    : activeStyle.accent
+                                                : activeStyle.surfaceHigh,
+                                        }}
+                                        className="h-1.5 flex-1 rounded-full transition-colors"
+                                    />
+                                );
+                            })}
+                        </span>
+                        <span style={{ color: attemptsLeft === 1 ? activeStyle.dangerText : activeStyle.text }}>
+                            {attemptsLeft === 1 ? dict.ui.attemptsSingle : dict.ui.attemptsLeft(attemptsLeft)}
+                        </span>
+                    </div>
+                </div>
+
+                {hardMode && (
+                    <p style={{ color: activeStyle.dangerText }} className="text-xs font-medium">
+                        {dict.ui.hardClassifierHint}
+                    </p>
+                )}
+            </section>
+
+            {/* Target Phone Hero Stage */}
+            <section
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
+                className="flex flex-col items-center justify-center gap-2.5 rounded-3xl border py-6 sm:py-8 px-4 text-center"
             >
                 <span className="font-ipa text-6xl sm:text-7xl font-medium tracking-wide leading-none">
                     {displaySymbol}
@@ -404,17 +448,16 @@ export function IPAClassifierMode({
                     <span
                         style={{
                             backgroundColor: activeStyle.surfaceMuted,
-                            borderColor: activeStyle.border,
                             color: activeStyle.text,
                         }}
-                        className="mt-2 inline-flex items-center rounded-xl border px-3 py-1 text-xs font-bold tabular-nums"
+                        className="mt-1 inline-flex items-center rounded-full px-3.5 py-1 text-xs font-semibold tabular-nums"
                     >
                         {dict.ui.hardMatchedFields(hardHint.matched, hardHint.total)}
                     </span>
                 )}
                 {status !== "playing" && (
                     <span
-                        className="mt-2 text-xs sm:text-sm font-bold"
+                        className="mt-1 text-sm font-semibold"
                         style={{ color: status === "won" ? activeStyle.successText : activeStyle.textMuted }}
                     >
                         {getIPAFullName(target, dict, lang)}
@@ -422,12 +465,19 @@ export function IPAClassifierMode({
                 )}
             </section>
 
-            {/* Category selector (only when multiple categories are selected) */}
+            {/* Step 1: Category selector (only when multiple categories are selected) */}
             {isMultiScope && (
-                <section className="flex flex-col gap-2">
-                    <span style={{ color: activeStyle.textMuted }} className="text-xs font-bold">
-                        {dict.ui.typePrompt}
-                    </span>
+                <section
+                    style={{
+                        backgroundColor: activeStyle.card,
+                        borderColor: activeStyle.border,
+                        boxShadow: activeStyle.elevationCard,
+                    }}
+                    className="rounded-3xl border p-4 sm:p-5 flex flex-col gap-3"
+                >
+                    <h2 className="font-display text-sm font-bold" style={{ color: activeStyle.text }}>
+                        {navUi.stepCategory}
+                    </h2>
                     <div
                         className={`grid gap-2 ${
                             selectedScopes.length === 2
@@ -446,11 +496,11 @@ export function IPAClassifierMode({
                                     disabled={status !== "playing"}
                                     onClick={() => handleCategorySelect(cat)}
                                     style={{
-                                        backgroundColor: active ? activeStyle.accent : activeStyle.card,
-                                        borderColor: active ? activeStyle.accent : activeStyle.border,
-                                        color: active ? activeStyle.btnText : activeStyle.text,
+                                        backgroundColor: active ? activeStyle.accentSoft : activeStyle.surfaceMuted,
+                                        borderColor: active ? activeStyle.accent : "transparent",
+                                        color: active ? activeStyle.onAccentSoft : activeStyle.text,
                                     }}
-                                    className="min-h-[44px] rounded-2xl border px-3 text-xs sm:text-sm font-bold cursor-pointer transition-colors disabled:opacity-60"
+                                    className="min-h-[44px] rounded-2xl border px-3 text-xs sm:text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60"
                                 >
                                     {dict.categories[cat]}
                                 </button>
@@ -460,45 +510,58 @@ export function IPAClassifierMode({
                 </section>
             )}
 
-            {/* Feature selectors */}
+            {/* Step 2: Single Cohesive Feature Selector Card (hairline dividers instead of nested cards) */}
             {selectedCat && (
-                <section className="flex flex-col gap-3">
-                    <span style={{ color: activeStyle.textMuted }} className="text-xs font-bold">
-                        {dict.ui.attributesLabel}
-                    </span>
-                    <div className="grid grid-cols-1 gap-3">
+                <section
+                    style={{
+                        backgroundColor: activeStyle.card,
+                        borderColor: activeStyle.border,
+                        boxShadow: activeStyle.elevationCard,
+                    }}
+                    className="rounded-3xl border overflow-hidden"
+                >
+                    <div
+                        className="px-4 sm:px-6 py-3.5 border-b"
+                        style={{ borderColor: activeStyle.border, backgroundColor: activeStyle.surfaceLow }}
+                    >
+                        <h2 className="font-display text-sm font-bold" style={{ color: activeStyle.text }}>
+                            {isMultiScope ? navUi.stepFeatures : dict.ui.attributesLabel}
+                        </h2>
+                    </div>
+
+                    <div className="divide-y" style={{ borderColor: activeStyle.border }}>
                         {fields.map((field) => {
                             const st = validated[field.key];
                             return (
                                 <div
                                     key={field.key}
                                     style={{
-                                        backgroundColor: activeStyle.card,
-                                        borderColor:
+                                        borderColor: activeStyle.border,
+                                        backgroundColor:
                                             st === true
-                                                ? activeStyle.successBorder
+                                                ? activeStyle.successBg
                                                 : st === false
-                                                    ? activeStyle.dangerBorder
-                                                    : activeStyle.border,
+                                                    ? activeStyle.dangerBg
+                                                    : "transparent",
                                     }}
-                                    className={`rounded-2xl border p-3.5 sm:p-4 flex flex-col gap-2.5 ${
+                                    className={`px-4 sm:px-6 py-3 flex flex-col gap-2.5 transition-colors ${
                                         shakeKey === field.key ? "animate-shake" : ""
                                     }`}
                                 >
-                                    <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                                    <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
                                         <span>{field.label}</span>
                                         {st === true && (
-                                            <span style={{ color: activeStyle.successText }}>
+                                            <span style={{ color: activeStyle.successText }} className="text-xs font-bold">
                                                 ✓ {dict.ui.correctLabel}
                                             </span>
                                         )}
                                         {st === false && (
-                                            <span style={{ color: activeStyle.dangerText }}>
+                                            <span style={{ color: activeStyle.dangerText }} className="text-xs font-bold">
                                                 ✕ {dict.ui.incorrectLabel}
                                             </span>
                                         )}
                                     </div>
-                                    <div className="flex flex-wrap gap-1.5">
+                                    <div className="flex flex-wrap gap-2">
                                         {field.options.map((opt) => {
                                             const picked = selections[field.key] === opt.value;
                                             return (
@@ -514,9 +577,11 @@ export function IPAClassifierMode({
                                                         color: picked ? activeStyle.btnText : activeStyle.text,
                                                         borderColor: picked
                                                             ? activeStyle.accent
-                                                            : activeStyle.border,
+                                                            : isM3
+                                                                ? "transparent"
+                                                                : activeStyle.border,
                                                     }}
-                                                    className="min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors hover:opacity-90 disabled:opacity-65"
+                                                    className="min-h-[38px] rounded-xl border px-3.5 py-1.5 text-xs sm:text-sm font-medium cursor-pointer transition-colors hover:opacity-90 disabled:opacity-65"
                                                 >
                                                     {opt.label}
                                                 </button>
@@ -528,18 +593,21 @@ export function IPAClassifierMode({
                         })}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div
+                        style={{ borderColor: activeStyle.border, backgroundColor: activeStyle.surfaceLow }}
+                        className="grid grid-cols-1 sm:grid-cols-2 gap-3 px-4 sm:px-6 py-4 border-t"
+                    >
                         {status === "playing" ? (
                             <>
                                 <button
                                     type="button"
                                     onClick={handleReveal}
                                     style={{
-                                        backgroundColor: activeStyle.surfaceMuted,
+                                        backgroundColor: activeStyle.card,
                                         borderColor: activeStyle.border,
                                         color: activeStyle.text,
                                     }}
-                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold cursor-pointer hover:opacity-85"
+                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold cursor-pointer hover:opacity-85"
                                 >
                                     <Eye className="h-4 w-4" />
                                     <span>{dict.ui.revealBtn}</span>
@@ -551,7 +619,7 @@ export function IPAClassifierMode({
                                         backgroundColor: activeStyle.accent,
                                         color: activeStyle.btnText,
                                     }}
-                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold cursor-pointer hover:opacity-90"
+                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold cursor-pointer hover:opacity-90"
                                 >
                                     <Check className="h-4 w-4" />
                                     <span>{dict.ui.checkBtn}</span>
@@ -571,11 +639,11 @@ export function IPAClassifierMode({
                                         })
                                     }
                                     style={{
-                                        backgroundColor: activeStyle.surfaceMuted,
+                                        backgroundColor: activeStyle.card,
                                         borderColor: activeStyle.border,
                                         color: activeStyle.text,
                                     }}
-                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold cursor-pointer hover:opacity-85"
+                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold cursor-pointer hover:opacity-85"
                                 >
                                     <span>{dict.ui.viewResultBtn}</span>
                                 </button>
@@ -586,7 +654,7 @@ export function IPAClassifierMode({
                                         backgroundColor: activeStyle.accent,
                                         color: activeStyle.btnText,
                                     }}
-                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold cursor-pointer hover:opacity-90"
+                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold cursor-pointer hover:opacity-90"
                                 >
                                     <span>{dict.ui.nextBtn}</span>
                                     <ChevronRight className="h-4 w-4" />

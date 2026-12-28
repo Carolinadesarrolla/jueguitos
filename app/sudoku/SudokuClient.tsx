@@ -392,7 +392,7 @@ export default function SudokuPage() {
         <GameShell
             title={t.title}
             subtitle={t.subtitle}
-            maxWidthClass="max-w-2xl"
+            maxWidthClass="max-w-4xl"
             onHelp={() => setShowHelp(true)}
             onStats={() => setShowStats(true)}
             onReset={() => startNewGame()}
@@ -403,21 +403,31 @@ export default function SudokuPage() {
             confettiRef={canvasRef}
             toast={toast}
             controls={
-                <div className="flex w-full flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <SegmentedControl<SudokuDifficulty>
-                        ariaLabel={t.difficultyLabel}
-                        size="sm"
-                        value={difficulty}
-                        onChange={(d) => {
-                            if (d !== difficulty) startNewGame(d);
-                        }}
-                        options={SUDOKU_DIFFICULTY_KEYS.map((key) => ({
-                            value: key,
-                            label: t[SUDOKU_PRESETS[key].nameKey],
-                        }))}
-                    />
+                <div
+                    style={{ borderColor: activeStyle.border }}
+                    className="flex w-full flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 sm:border-b"
+                >
+                    <div
+                        style={{ borderColor: activeStyle.border }}
+                        className="flex-1 min-w-0 border-b sm:border-b-0"
+                    >
+                        <SegmentedControl<SudokuDifficulty>
+                            ariaLabel={t.difficultyLabel}
+                            size="sm"
+                            variant="tabs"
+                            hideBorder
+                            value={difficulty}
+                            onChange={(d) => {
+                                if (d !== difficulty) startNewGame(d);
+                            }}
+                            options={SUDOKU_DIFFICULTY_KEYS.map((key) => ({
+                                value: key,
+                                label: t[SUDOKU_PRESETS[key].nameKey],
+                            }))}
+                        />
+                    </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                    <div className="flex items-center gap-2.5 self-end sm:self-center pb-1 sm:pb-0 shrink-0">
                         <span
                             style={{ color: activeStyle.text }}
                             className="inline-flex items-center gap-1.5 text-sm font-bold font-mono tabular-nums"
@@ -431,11 +441,11 @@ export default function SudokuPage() {
                             onClick={() => setIsPaused((p) => !p)}
                             aria-label={isPaused ? "Reanudar" : "Pausar"}
                             style={{
-                                backgroundColor: activeStyle.card,
-                                borderColor: activeStyle.border,
-                                color: activeStyle.text,
+                                backgroundColor: isWon ? activeStyle.surfaceHigh : activeStyle.card,
+                                borderColor: isWon ? "transparent" : activeStyle.border,
+                                color: isWon ? activeStyle.textMuted : activeStyle.text,
                             }}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border cursor-pointer disabled:opacity-40"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border cursor-pointer disabled:cursor-not-allowed"
                         >
                             {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
                         </button>
@@ -443,177 +453,198 @@ export default function SudokuPage() {
                 </div>
             }
         >
-            {/* 9x9 Accessible Board */}
-            <section
-                style={{
-                    backgroundColor: activeStyle.card,
-                    borderColor: activeStyle.text,
-                }}
-                className="relative mx-auto w-full max-w-[500px] aspect-square rounded-2xl border-2 p-0.5 sm:p-1 shadow-sm overflow-hidden"
-            >
-                {isPaused && (
-                    <div
-                        style={{ backgroundColor: activeStyle.card }}
-                        className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3"
-                    >
-                        <span className="font-mono text-2xl font-bold tabular-nums">{formatTime(timeElapsed)}</span>
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] gap-5 lg:gap-6 items-start justify-center mx-auto w-full">
+                {/* 9x9 Accessible Board */}
+                <section
+                    style={{
+                        backgroundColor: activeStyle.card,
+                        borderColor: activeStyle.text,
+                        boxShadow: activeStyle.elevationCard,
+                    }}
+                    className="relative mx-auto w-full max-w-[480px] aspect-square rounded-2xl border-2 p-0.5 sm:p-1 overflow-hidden"
+                >
+                    {isPaused && (
+                        <div
+                            style={{ backgroundColor: activeStyle.card }}
+                            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3"
+                        >
+                            <span className="font-mono text-2xl font-bold tabular-nums">{formatTime(timeElapsed)}</span>
+                            <button
+                                type="button"
+                                onClick={() => setIsPaused(false)}
+                                style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 text-sm font-bold cursor-pointer"
+                            >
+                                <Play className="h-4 w-4" />
+                                <span>Continuar</span>
+                            </button>
+                        </div>
+                    )}
+
+                    <div className="grid h-full w-full grid-cols-9 grid-rows-9">
+                        {currentGrid.map((row, r) =>
+                            row.map((val, c) => {
+                                const isInitial = initialGrid[r][c] !== 0;
+                                const isSelected = selectedCell?.r === r && selectedCell?.c === c;
+                                const isPeer =
+                                    !!selectedCell &&
+                                    !isSelected &&
+                                    (selectedCell.r === r ||
+                                        selectedCell.c === c ||
+                                        (Math.floor(selectedCell.r / 3) === Math.floor(r / 3) &&
+                                            Math.floor(selectedCell.c / 3) === Math.floor(c / 3)));
+                                const isSameNum = selectedValue !== 0 && val === selectedValue && !isSelected;
+                                const isConflict = conflicts.has(`${r}-${c}`);
+                                const notes = notesGrid[r][c];
+
+                                let bg = "transparent";
+                                let text = isInitial ? activeStyle.text : activeStyle.accent;
+
+                                if (isSelected) {
+                                    bg = activeStyle.accentSoft;
+                                } else if (isConflict) {
+                                    bg = activeStyle.dangerBg;
+                                    text = activeStyle.dangerText;
+                                } else if (isSameNum) {
+                                    bg = activeStyle.accentSoft;
+                                } else if (isPeer) {
+                                    bg = activeStyle.surfaceMuted;
+                                }
+
+                                const thickRight = c === 2 || c === 5;
+                                const thickBottom = r === 2 || r === 5;
+
+                                return (
+                                    <button
+                                        key={`${r}-${c}`}
+                                        type="button"
+                                        onClick={() => setSelectedCell({ r, c })}
+                                        aria-label={`Fila ${r + 1}, columna ${c + 1}${val ? `, valor ${val}` : ", vacía"}`}
+                                        style={{
+                                            backgroundColor: bg,
+                                            color: text,
+                                            borderRightColor: thickRight ? activeStyle.text : activeStyle.border,
+                                            borderBottomColor: thickBottom ? activeStyle.text : activeStyle.border,
+                                            outline: isSelected ? `2px solid ${activeStyle.accent}` : undefined,
+                                            outlineOffset: isSelected ? "-2px" : undefined,
+                                        }}
+                                        className={`relative flex items-center justify-center p-0 cursor-pointer select-none transition-colors ${
+                                            c < 8 ? (thickRight ? "border-r-2" : "border-r") : ""
+                                        } ${
+                                            r < 8 ? (thickBottom ? "border-b-2" : "border-b") : ""
+                                        }`}
+                                    >
+                                        {val !== 0 ? (
+                                            <span className={`font-mono text-base sm:text-xl leading-none tabular-nums ${isInitial ? "font-bold" : "font-semibold"}`}>
+                                                {val}
+                                            </span>
+                                        ) : notes.length > 0 ? (
+                                            <div className="grid h-full w-full grid-cols-3 grid-rows-3 p-[1px] sm:p-0.5 text-[7px] sm:text-[9px] leading-none font-mono" style={{ color: activeStyle.textMuted }}>
+                                                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                                                    <span key={n} className="flex items-center justify-center">
+                                                        {notes.includes(n) ? n : ""}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        ) : null}
+                                    </button>
+                                );
+                            })
+                        )}
+                    </div>
+                </section>
+
+                {/* Action Tools + Balanced Numpad */}
+                <section
+                    style={{
+                        backgroundColor: activeStyle.card,
+                        borderColor: activeStyle.border,
+                        boxShadow: activeStyle.elevationCard,
+                    }}
+                    className="mx-auto flex w-full max-w-[480px] lg:max-w-none flex-col gap-3.5 rounded-3xl border p-4 sm:p-5"
+                >
+                    <div className="grid grid-cols-3 lg:grid-cols-1 gap-2">
                         <button
                             type="button"
-                            onClick={() => setIsPaused(false)}
-                            style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-sm font-bold cursor-pointer"
+                            onClick={() => setNotesMode((m) => !m)}
+                            aria-pressed={notesMode}
+                            style={{
+                                backgroundColor: notesMode ? activeStyle.accent : activeStyle.surfaceMuted,
+                                borderColor: notesMode ? activeStyle.accent : "transparent",
+                                color: notesMode ? activeStyle.btnText : activeStyle.text,
+                            }}
+                            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs sm:text-sm font-bold cursor-pointer transition-colors"
                         >
-                            <Play className="h-4 w-4" />
-                            <span>Continuar</span>
+                            <Pencil className="h-4 w-4 shrink-0" />
+                            <span className="truncate">{t.notesLabel}</span>
                         </button>
+
+                        {(() => {
+                            const hintDisabled = isWon || isPaused || hintsLeft <= 0;
+                            const eraseDisabled = isWon || isPaused || !selectedCell;
+                            return (
+                                <>
+                                    <button
+                                        type="button"
+                                        disabled={hintDisabled}
+                                        onClick={useHint}
+                                        style={{
+                                            backgroundColor: hintDisabled ? activeStyle.surfaceHigh : activeStyle.surfaceMuted,
+                                            borderColor: "transparent",
+                                            color: hintDisabled ? activeStyle.textMuted : activeStyle.text,
+                                        }}
+                                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs sm:text-sm font-bold cursor-pointer transition-colors hover:opacity-85 disabled:cursor-not-allowed"
+                                    >
+                                        <Lightbulb className="h-4 w-4 shrink-0" style={{ color: hintDisabled ? activeStyle.textMuted : activeStyle.accent }} />
+                                        <span className="truncate tabular-nums">{t.hintsLabel} ({hintsLeft})</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        disabled={eraseDisabled}
+                                        onClick={() => applyNumberInput(0)}
+                                        style={{
+                                            backgroundColor: eraseDisabled ? activeStyle.surfaceHigh : activeStyle.surfaceMuted,
+                                            borderColor: "transparent",
+                                            color: eraseDisabled ? activeStyle.textMuted : activeStyle.text,
+                                        }}
+                                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs sm:text-sm font-bold cursor-pointer transition-colors hover:opacity-85 disabled:cursor-not-allowed"
+                                    >
+                                        <Eraser className="h-4 w-4 shrink-0" />
+                                        <span className="truncate">{eraseLabel}</span>
+                                    </button>
+                                </>
+                            );
+                        })()}
                     </div>
-                )}
 
-                <div className="grid h-full w-full grid-cols-9 grid-rows-9">
-                    {currentGrid.map((row, r) =>
-                        row.map((val, c) => {
-                            const isInitial = initialGrid[r][c] !== 0;
-                            const isSelected = selectedCell?.r === r && selectedCell?.c === c;
-                            const isPeer =
-                                !!selectedCell &&
-                                !isSelected &&
-                                (selectedCell.r === r ||
-                                    selectedCell.c === c ||
-                                    (Math.floor(selectedCell.r / 3) === Math.floor(r / 3) &&
-                                        Math.floor(selectedCell.c / 3) === Math.floor(c / 3)));
-                            const isSameNum = selectedValue !== 0 && val === selectedValue && !isSelected;
-                            const isConflict = conflicts.has(`${r}-${c}`);
-                            const notes = notesGrid[r][c];
+                    <div className="h-px w-full hidden lg:block" style={{ backgroundColor: activeStyle.border }} />
 
-                            let bg = "transparent";
-                            let text = isInitial ? activeStyle.text : activeStyle.accent;
-
-                            if (isSelected) {
-                                bg = activeStyle.accentSoft;
-                            } else if (isConflict) {
-                                bg = activeStyle.dangerBg;
-                                text = activeStyle.dangerText;
-                            } else if (isSameNum) {
-                                bg = activeStyle.accentSoft;
-                            } else if (isPeer) {
-                                bg = activeStyle.surfaceMuted;
-                            }
-
-                            const thickRight = c === 2 || c === 5;
-                            const thickBottom = r === 2 || r === 5;
-
+                    {/* 3x3 on mobile & lg desktop panel, 9-in-a-row on sm/md stacked */}
+                    <div className="grid grid-cols-3 sm:grid-cols-9 lg:grid-cols-3 gap-2">
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
+                            const done = completedNumbers.has(num);
+                            const isDisabled = isWon || isPaused;
                             return (
                                 <button
-                                    key={`${r}-${c}`}
+                                    key={num}
                                     type="button"
-                                    onClick={() => setSelectedCell({ r, c })}
-                                    aria-label={`Fila ${r + 1}, columna ${c + 1}${val ? `, valor ${val}` : ", vacía"}`}
+                                    disabled={isDisabled}
+                                    onClick={() => applyNumberInput(num)}
                                     style={{
-                                        backgroundColor: bg,
-                                        color: text,
-                                        borderRightColor: thickRight ? activeStyle.text : activeStyle.border,
-                                        borderBottomColor: thickBottom ? activeStyle.text : activeStyle.border,
-                                        outline: isSelected ? `2px solid ${activeStyle.accent}` : undefined,
-                                        outlineOffset: isSelected ? "-2px" : undefined,
+                                        backgroundColor: isDisabled || done ? activeStyle.surfaceHigh : activeStyle.keyBg,
+                                        borderColor: done || isDisabled ? "transparent" : activeStyle.border,
+                                        color: done || isDisabled ? activeStyle.textMuted : activeStyle.text,
                                     }}
-                                    className={`relative flex items-center justify-center p-0 cursor-pointer select-none transition-colors ${
-                                        c < 8 ? (thickRight ? "border-r-2" : "border-r") : ""
-                                    } ${
-                                        r < 8 ? (thickBottom ? "border-b-2" : "border-b") : ""
-                                    }`}
+                                    className="min-h-[48px] lg:min-h-[58px] rounded-2xl border font-mono text-lg sm:text-xl font-bold cursor-pointer transition-colors hover:opacity-85 active:scale-95 disabled:cursor-not-allowed tabular-nums"
                                 >
-                                    {val !== 0 ? (
-                                        <span className={`font-mono text-base sm:text-xl leading-none tabular-nums ${isInitial ? "font-bold" : "font-semibold"}`}>
-                                            {val}
-                                        </span>
-                                    ) : notes.length > 0 ? (
-                                        <div className="grid h-full w-full grid-cols-3 grid-rows-3 p-[1px] sm:p-0.5 text-[7px] sm:text-[9px] leading-none font-mono" style={{ color: activeStyle.textMuted }}>
-                                            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-                                                <span key={n} className="flex items-center justify-center">
-                                                    {notes.includes(n) ? n : ""}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    ) : null}
+                                    {num}
                                 </button>
                             );
-                        })
-                    )}
-                </div>
-            </section>
-
-            {/* Action Tools + Balanced Numpad */}
-            <section className="mx-auto flex w-full max-w-[500px] flex-col gap-3">
-                <div className="grid grid-cols-3 gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setNotesMode((m) => !m)}
-                        aria-pressed={notesMode}
-                        style={{
-                            backgroundColor: notesMode ? activeStyle.accent : activeStyle.card,
-                            borderColor: notesMode ? activeStyle.accent : activeStyle.border,
-                            color: notesMode ? activeStyle.btnText : activeStyle.text,
-                        }}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs sm:text-sm font-bold cursor-pointer transition-colors"
-                    >
-                        <Pencil className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{t.notesLabel}</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        disabled={isWon || isPaused || hintsLeft <= 0}
-                        onClick={useHint}
-                        style={{
-                            backgroundColor: activeStyle.card,
-                            borderColor: activeStyle.border,
-                            color: activeStyle.text,
-                        }}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs sm:text-sm font-bold cursor-pointer transition-colors hover:opacity-85 disabled:opacity-40"
-                    >
-                        <Lightbulb className="h-4 w-4 shrink-0" style={{ color: activeStyle.accent }} />
-                        <span className="truncate tabular-nums">{t.hintsLabel} ({hintsLeft})</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        disabled={isWon || isPaused || !selectedCell}
-                        onClick={() => applyNumberInput(0)}
-                        style={{
-                            backgroundColor: activeStyle.card,
-                            borderColor: activeStyle.border,
-                            color: activeStyle.text,
-                        }}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs sm:text-sm font-bold cursor-pointer transition-colors hover:opacity-85 disabled:opacity-40"
-                    >
-                        <Eraser className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{eraseLabel}</span>
-                    </button>
-                </div>
-
-                {/* Balanced 3x3 on narrow mobile, 9-in-a-row on sm+ */}
-                <div className="grid grid-cols-3 sm:grid-cols-9 gap-1.5 sm:gap-2">
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
-                        const done = completedNumbers.has(num);
-                        return (
-                            <button
-                                key={num}
-                                type="button"
-                                disabled={isWon || isPaused}
-                                onClick={() => applyNumberInput(num)}
-                                style={{
-                                    backgroundColor: done ? activeStyle.surfaceMuted : activeStyle.keyBg,
-                                    borderColor: activeStyle.border,
-                                    color: done ? activeStyle.textMuted : activeStyle.text,
-                                }}
-                                className="min-h-[46px] sm:min-h-[50px] rounded-xl border font-mono text-lg sm:text-xl font-bold cursor-pointer transition-colors hover:opacity-85 active:scale-95 disabled:opacity-40 tabular-nums"
-                            >
-                                {num}
-                            </button>
-                        );
-                    })}
-                </div>
-            </section>
+                        })}
+                    </div>
+                </section>
+            </div>
 
             {/* Help Modal */}
             <GameModal
@@ -719,7 +750,7 @@ export default function SudokuPage() {
                                 borderColor: activeStyle.border,
                                 color: activeStyle.text,
                             }}
-                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold cursor-pointer hover:opacity-85"
+                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border px-4 text-sm font-bold cursor-pointer hover:opacity-85"
                         >
                             <Share2 className="h-4 w-4" />
                             <span>{t.share}</span>
@@ -728,7 +759,7 @@ export default function SudokuPage() {
                             type="button"
                             onClick={() => startNewGame()}
                             style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold cursor-pointer hover:opacity-90"
+                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full px-4 text-sm font-bold cursor-pointer hover:opacity-90"
                         >
                             <span>{t.playAgain}</span>
                         </button>

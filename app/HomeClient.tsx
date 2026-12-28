@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
+import { getPortalGameIconColors } from "@/lib/theme/tokens";
 import { SovietRule, SovietStar } from "@/components/SovietSymbols";
 import { gamesList } from "@/lib/games";
 import { readPortalGameSummaries, type PortalGameSummary } from "@/lib/games/portal-progress";
@@ -20,6 +21,10 @@ import {
     ArrowRight,
     Lock,
     Globe,
+    Check,
+    AudioLines,
+    BookOpen,
+    Languages,
 } from "lucide-react";
 
 const iconMap: Record<string, React.ComponentType<React.ComponentProps<"svg">>> = {
@@ -30,6 +35,12 @@ const iconMap: Record<string, React.ComponentType<React.ComponentProps<"svg">>> 
     Castle,
     Globe,
     Sparkles: Flame,
+};
+
+const gameIconById: Record<string, React.ComponentType<React.ComponentProps<"svg">>> = {
+    cazafonos: AudioLines,
+    ruso: BookOpen,
+    arabe: Languages,
 };
 
 const CLEAR_SEARCH_LABEL: Record<string, string> = {
@@ -53,10 +64,11 @@ const CATEGORIES_LABEL: Record<string, string> = {
 };
 
 export default function GameLauncherPage() {
-    const { activeStyle, themeColor, setActiveGameName } = useGameConfig();
+    const { activeStyle, themeColor, themeMode, themeStyle, setActiveGameName } = useGameConfig();
     const { gameLang, t: fullTranslations } = useLanguage();
     const t = fullTranslations.common;
     const isSoviet = themeColor === "soviet";
+    const isM3 = themeStyle === "material3";
 
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("all");
@@ -115,17 +127,20 @@ export default function GameLauncherPage() {
                 backgroundColor: activeStyle.bg,
                 color: activeStyle.text,
             }}
-            className="flex-1 w-full px-3 sm:px-6 py-6 sm:py-10 transition-colors duration-200"
+            className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12 transition-colors duration-200"
         >
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 sm:gap-8">
-                {/* Clean Hero */}
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-7 sm:gap-9">
+                {/* Hero */}
                 <section className="mx-auto max-w-2xl text-center animate-fade-in">
-                    <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-tight">
+                    <h1
+                        className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-tight"
+                        style={{ textWrap: "balance" }}
+                    >
                         {t.titleLauncher}
                     </h1>
                     <p
                         style={{ color: activeStyle.textMuted }}
-                        className="mt-2 text-sm sm:text-base font-normal leading-relaxed"
+                        className="mt-2.5 text-sm sm:text-base font-normal leading-relaxed"
                     >
                         {t.subtitleLauncher}
                     </p>
@@ -138,8 +153,8 @@ export default function GameLauncherPage() {
                     )}
                 </section>
 
-                {/* Search & Category Filters */}
-                <section className="mx-auto flex w-full max-w-2xl flex-col gap-3">
+                {/* Material 3 Search Bar & Unified Category Filter Chips */}
+                <section className="mx-auto flex w-full max-w-2xl flex-col gap-4">
                     <div className="relative">
                         <Search
                             className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2"
@@ -152,11 +167,11 @@ export default function GameLauncherPage() {
                             placeholder={t.searchPlaceholder}
                             aria-label={t.searchPlaceholder}
                             style={{
-                                backgroundColor: activeStyle.card,
+                                backgroundColor: isM3 ? activeStyle.surfaceMuted : activeStyle.card,
                                 color: activeStyle.text,
-                                borderColor: activeStyle.border,
+                                borderColor: isM3 ? "transparent" : activeStyle.border,
                             }}
-                            className="w-full h-11 sm:h-12 rounded-2xl border pl-11 pr-11 text-sm font-semibold transition-colors"
+                            className="w-full h-12 rounded-full border pl-11 pr-11 text-sm font-medium transition-colors"
                         />
                         {searchQuery && (
                             <button
@@ -164,7 +179,7 @@ export default function GameLauncherPage() {
                                 onClick={() => setSearchQuery("")}
                                 aria-label={CLEAR_SEARCH_LABEL[gameLang] || CLEAR_SEARCH_LABEL.es}
                                 style={{ color: activeStyle.textMuted }}
-                                className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl cursor-pointer hover:opacity-80"
+                                className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full cursor-pointer hover:opacity-80"
                             >
                                 <X className="h-4 w-4" />
                             </button>
@@ -187,13 +202,22 @@ export default function GameLauncherPage() {
                                     aria-selected={isSelected}
                                     onClick={() => setSelectedCategory(catKey)}
                                     style={{
-                                        backgroundColor: isSelected ? activeStyle.accent : activeStyle.card,
-                                        color: isSelected ? activeStyle.btnText : activeStyle.text,
-                                        borderColor: isSelected ? activeStyle.accent : activeStyle.border,
+                                        backgroundColor: isSelected
+                                            ? activeStyle.accentSoft
+                                            : activeStyle.card,
+                                        color: isSelected
+                                            ? activeStyle.onAccentSoft
+                                            : activeStyle.textMuted,
+                                        borderColor: isSelected
+                                            ? isM3
+                                                ? "transparent"
+                                                : activeStyle.accent
+                                            : activeStyle.border,
                                     }}
-                                    className="inline-flex min-h-[38px] shrink-0 items-center rounded-xl border px-3.5 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors hover:opacity-90"
+                                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors hover:opacity-90"
                                 >
-                                    {label}
+                                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />}
+                                    <span>{label}</span>
                                 </button>
                             );
                         })}
@@ -204,41 +228,43 @@ export default function GameLauncherPage() {
                 {filteredGames.length > 0 ? (
                     <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                         {filteredGames.map((game) => {
-                            const IconComp = iconMap[game.icon] || Grid;
+                            const IconComp = gameIconById[game.id] || iconMap[game.icon] || Grid;
                             const gameName = game.name[gameLang] || game.name.es;
                             const gameDesc = game.description[gameLang] || game.description.es;
                             const gameCat = getCategoryName(game.categoryKey);
+                            const iconTone = getPortalGameIconColors(game.id, themeMode, themeStyle, activeStyle);
 
                             const cardInner = (
                                 <article
                                     style={{
                                         backgroundColor: activeStyle.card,
                                         borderColor: activeStyle.border,
+                                        boxShadow: activeStyle.elevationCard,
                                     }}
-                                    className={`flex h-full min-h-[210px] sm:min-h-[228px] flex-col justify-between gap-4 rounded-3xl border p-5 sm:p-6 transition-all duration-200 ${
+                                    className={`flex h-full min-h-[218px] flex-col justify-between gap-5 rounded-3xl border p-5 sm:p-6 transition-all duration-200 ${
                                         game.playable
                                             ? "hover:-translate-y-0.5 hover:shadow-md cursor-pointer group"
                                             : "opacity-75 cursor-not-allowed"
                                     }`}
                                 >
-                                    <div className="flex flex-col gap-3.5">
-                                        <div className="flex items-center justify-between gap-3">
+                                    <div className="flex flex-col gap-4">
+                                        <div className="flex items-start justify-between gap-3">
                                             <div
                                                 style={{
                                                     backgroundColor: game.playable
-                                                        ? activeStyle.accentSoft
+                                                        ? iconTone.bg
                                                         : activeStyle.surfaceMuted,
                                                     color: game.playable
-                                                        ? activeStyle.accent
+                                                        ? iconTone.fg
                                                         : activeStyle.textMuted,
                                                 }}
-                                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105"
+                                                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105"
                                             >
                                                 <IconComp className="h-5 w-5" />
                                             </div>
                                             <div
                                                 style={{ color: activeStyle.textMuted }}
-                                                className="text-right text-xs font-semibold flex items-center gap-1.5"
+                                                className="text-right text-xs font-medium flex items-center gap-1.5 pt-1"
                                             >
                                                 <span>{gameCat}</span>
                                                 {!game.playable && (
@@ -261,23 +287,26 @@ export default function GameLauncherPage() {
                                         </div>
 
                                         <div>
-                                            <h2 className="text-lg sm:text-xl font-bold tracking-tight">
+                                            <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight">
                                                 {gameName}
                                             </h2>
                                             <p
                                                 style={{ color: activeStyle.textMuted }}
-                                                className="mt-1.5 text-xs sm:text-sm leading-relaxed line-clamp-3"
+                                                className="mt-1.5 text-xs sm:text-sm leading-relaxed"
                                             >
                                                 {gameDesc}
                                             </p>
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-2 pt-1">
+                                    <div
+                                        style={{ borderColor: activeStyle.border }}
+                                        className="flex items-center justify-between gap-3 pt-3.5 border-t"
+                                    >
                                         {summaries[game.id] ? (
                                             <span
                                                 style={{ color: activeStyle.textMuted }}
-                                                className="text-xs font-semibold tabular-nums truncate"
+                                                className="text-xs font-medium tabular-nums truncate"
                                             >
                                                 {summaries[game.id].label}
                                             </span>
@@ -291,16 +320,19 @@ export default function GameLauncherPage() {
                                         )}
                                         {game.playable ? (
                                             <span
-                                                style={{ color: activeStyle.accent }}
-                                                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold shrink-0"
+                                                style={{
+                                                    backgroundColor: activeStyle.accentSoft,
+                                                    color: activeStyle.onAccentSoft,
+                                                }}
+                                                className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold shrink-0 transition-opacity group-hover:opacity-90"
                                             >
                                                 <span>{t.playNow}</span>
-                                                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                                                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                                             </span>
                                         ) : (
                                             <span
                                                 style={{ color: activeStyle.textMuted }}
-                                                className="text-xs font-semibold"
+                                                className="text-xs font-medium"
                                             >
                                                 {t.comingSoon}
                                             </span>
@@ -330,8 +362,9 @@ export default function GameLauncherPage() {
                             backgroundColor: activeStyle.card,
                             borderColor: activeStyle.border,
                             color: activeStyle.textMuted,
+                            boxShadow: activeStyle.elevationCard,
                         }}
-                        className="mx-auto w-full max-w-md rounded-3xl border px-6 py-12 text-center text-sm font-semibold"
+                        className="mx-auto w-full max-w-md rounded-3xl border px-6 py-12 text-center text-sm font-medium"
                     >
                         {t.noGamesFound}
                     </div>

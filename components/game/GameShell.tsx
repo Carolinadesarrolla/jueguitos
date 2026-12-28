@@ -64,9 +64,10 @@ export function GameShell({
     toast = null,
     children,
 }: GameShellProps) {
-    const { activeStyle, themeColor } = useGameConfig();
+    const { activeStyle, themeColor, themeStyle } = useGameConfig();
     const { gameLang } = useLanguage();
     const isSoviet = themeColor === "soviet";
+    const isM3 = themeStyle === "material3";
 
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
@@ -102,17 +103,16 @@ export function GameShell({
     const hasDesktopOverflow = menuItems.length > 0;
     const moreLabel = MORE_LABEL[gameLang] || MORE_LABEL.es;
 
-    const actionButtonClass =
-        "inline-flex h-10 w-10 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors hover:opacity-85 active:scale-95 shrink-0";
+    const actionButtonClass = `inline-flex h-10 w-10 sm:w-auto sm:px-3.5 items-center justify-center gap-1.5 ${
+        isM3 ? "rounded-full" : "rounded-xl"
+    } border text-xs font-semibold cursor-pointer transition-colors hover:opacity-90 active:scale-95 shrink-0 whitespace-nowrap`;
 
     const renderMenuItem = (item: GameMenuItem, closeMenu: () => void) => {
         const isToggle = typeof item.checked === "boolean";
         const iconColor =
             item.tone === "danger"
                 ? activeStyle.dangerText
-                : item.tone === "accent" || item.checked
-                    ? activeStyle.accent
-                    : activeStyle.accent;
+                : activeStyle.accent;
         const textColor = item.tone === "danger" ? activeStyle.dangerText : activeStyle.text;
 
         return (
@@ -133,7 +133,7 @@ export function GameShell({
                         color: textColor,
                         backgroundColor: item.checked ? activeStyle.accentSoft : "transparent",
                     }}
-                    className="flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold cursor-pointer transition-colors hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex w-full items-center justify-between gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     <span className="flex items-center gap-2.5 min-w-0">
                         <span className="shrink-0" style={{ color: iconColor }}>
@@ -177,11 +177,10 @@ export function GameShell({
 
             <Toast toast={toast} />
 
-            <div className={`mx-auto flex w-full ${maxWidthClass} flex-col gap-4 sm:gap-5 px-3 sm:px-6 py-4 sm:py-6`}>
+            <div className={`mx-auto flex w-full ${maxWidthClass} flex-col gap-4 sm:gap-5 px-3.5 sm:px-6 py-4 sm:py-6`}>
                 {/* Unified Game Header Toolbar */}
-                <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                        {/* Row 1 on mobile: Title + Quick Actions only */}
+                <div className="flex flex-col gap-3 sm:gap-3.5">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                         <div className="flex items-center justify-between gap-2 sm:flex-col sm:items-start sm:justify-start sm:min-w-0 sm:flex-1">
                             <div className="flex items-center gap-2 min-w-0 flex-1 sm:w-full">
                                 {isSoviet && (
@@ -190,7 +189,7 @@ export function GameShell({
                                         style={{ color: activeStyle.accent }}
                                     />
                                 )}
-                                <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-tight truncate sm:whitespace-normal">
+                                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight truncate sm:whitespace-normal">
                                     {title}
                                 </h1>
                             </div>
@@ -198,13 +197,13 @@ export function GameShell({
                             {subtitle && (
                                 <p
                                     style={{ color: activeStyle.textMuted }}
-                                    className="hidden sm:block mt-0.5 text-sm font-normal leading-snug"
+                                    className="hidden sm:block mt-0.5 text-sm font-normal leading-relaxed max-w-2xl"
                                 >
                                     {subtitle}
                                 </p>
                             )}
 
-                            {/* Mobile Quick Actions (Help, Reset, Overflow dropdown for Stats/extra) */}
+                            {/* Mobile Quick Actions */}
                             <div className="flex sm:hidden items-center gap-1.5 shrink-0">
                                 {onHelp && (
                                     <button
@@ -250,7 +249,7 @@ export function GameShell({
                                             style={{
                                                 backgroundColor: mobileMenuOpen ? activeStyle.accentSoft : activeStyle.card,
                                                 borderColor: mobileMenuOpen ? activeStyle.accent : activeStyle.border,
-                                                color: mobileMenuOpen ? activeStyle.accent : activeStyle.text,
+                                                color: mobileMenuOpen ? activeStyle.onAccentSoft : activeStyle.text,
                                             }}
                                             className={actionButtonClass}
                                         >
@@ -265,7 +264,7 @@ export function GameShell({
                                                     borderColor: activeStyle.border,
                                                     color: activeStyle.text,
                                                 }}
-                                                className="absolute right-0 mt-2 min-w-[230px] max-w-[85vw] rounded-2xl border p-1.5 shadow-lg animate-scale-in z-50 flex flex-col gap-0.5"
+                                                className="absolute right-0 mt-2 min-w-[232px] max-w-[85vw] rounded-3xl border p-2 shadow-xl animate-scale-in z-50 flex flex-col gap-0.5"
                                             >
                                                 {onStats && (
                                                     <button
@@ -276,7 +275,7 @@ export function GameShell({
                                                             onStats();
                                                         }}
                                                         style={{ color: activeStyle.text }}
-                                                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold cursor-pointer transition-colors hover:opacity-80"
+                                                        className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors hover:opacity-80"
                                                     >
                                                         <BarChart2 className="h-4 w-4 shrink-0" style={{ color: activeStyle.accent }} />
                                                         <span>{statsLabel}</span>
@@ -297,7 +296,6 @@ export function GameShell({
                             </div>
                         </div>
 
-                        {/* Row 2 on mobile: Full-width Subtitle */}
                         {subtitle && (
                             <p
                                 style={{ color: activeStyle.textMuted }}
@@ -351,13 +349,13 @@ export function GameShell({
                                     aria-label={resetLabel}
                                     title={resetLabel}
                                     style={{
-                                        backgroundColor: activeStyle.card,
-                                        borderColor: activeStyle.border,
-                                        color: activeStyle.text,
+                                        backgroundColor: activeStyle.accentSoft,
+                                        borderColor: isM3 ? "transparent" : activeStyle.border,
+                                        color: activeStyle.onAccentSoft,
                                     }}
                                     className={actionButtonClass}
                                 >
-                                    <RefreshCw className="h-4 w-4 shrink-0" style={{ color: activeStyle.accent }} />
+                                    <RefreshCw className="h-4 w-4 shrink-0" />
                                     <span className="hidden md:inline">{resetLabel}</span>
                                 </button>
                             )}
@@ -373,9 +371,11 @@ export function GameShell({
                                         style={{
                                             backgroundColor: desktopMenuOpen ? activeStyle.accentSoft : activeStyle.card,
                                             borderColor: desktopMenuOpen ? activeStyle.accent : activeStyle.border,
-                                            color: desktopMenuOpen ? activeStyle.accent : activeStyle.text,
+                                            color: desktopMenuOpen ? activeStyle.onAccentSoft : activeStyle.text,
                                         }}
-                                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border text-xs font-bold cursor-pointer transition-colors hover:opacity-85 active:scale-95 shrink-0"
+                                        className={`inline-flex h-10 w-10 items-center justify-center ${
+                                            isM3 ? "rounded-full" : "rounded-xl"
+                                        } border text-xs font-semibold cursor-pointer transition-colors hover:opacity-90 active:scale-95 shrink-0`}
                                     >
                                         <MoreVertical className="h-4 w-4 shrink-0" />
                                     </button>
@@ -387,8 +387,11 @@ export function GameShell({
                                                 backgroundColor: activeStyle.card,
                                                 borderColor: activeStyle.border,
                                                 color: activeStyle.text,
+                                                boxShadow: isM3
+                                                    ? "0 8px 24px rgba(25, 28, 34, 0.14), 0 2px 6px rgba(25, 28, 34, 0.08)"
+                                                    : "0 10px 25px rgba(0, 0, 0, 0.12)",
                                             }}
-                                            className="absolute right-0 mt-2 min-w-[240px] rounded-2xl border p-1.5 shadow-lg animate-scale-in z-50 flex flex-col gap-0.5"
+                                            className="absolute right-0 mt-2 min-w-[244px] rounded-3xl border p-2 animate-scale-in z-50 flex flex-col gap-0.5"
                                         >
                                             {onStats && (
                                                 <button
@@ -399,7 +402,7 @@ export function GameShell({
                                                         onStats();
                                                     }}
                                                     style={{ color: activeStyle.text }}
-                                                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold cursor-pointer transition-colors hover:opacity-80"
+                                                    className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors hover:opacity-80"
                                                 >
                                                     <BarChart2 className="h-4 w-4 shrink-0" style={{ color: activeStyle.accent }} />
                                                     <span>{statsLabel}</span>
@@ -427,7 +430,7 @@ export function GameShell({
                     )}
 
                     {controls && (
-                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                             {controls}
                         </div>
                     )}
@@ -441,4 +444,3 @@ export function GameShell({
         </div>
     );
 }
-

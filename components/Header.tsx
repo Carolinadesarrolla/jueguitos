@@ -3,9 +3,10 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useGameConfig, themeStyles } from "./GameConfigContext";
+import { useGameConfig } from "./GameConfigContext";
+import { getThemeConfig } from "@/lib/theme/tokens";
 import { useLanguage, PastelTheme, GameLanguage, themeNames } from "./LanguageProvider";
-import { Sun, Moon, Globe, Palette, Check, ChevronDown, Gamepad2, SlidersHorizontal, ArrowLeft } from "lucide-react";
+import { Sun, Moon, Globe, Palette, Check, ChevronDown, Gamepad2, SlidersHorizontal, ArrowLeft, Layers } from "lucide-react";
 import { SovietRibbon, HammerAndSickle, SovietSwatch } from "./SovietSymbols";
 import { AccountButton } from "./AccountButton";
 
@@ -21,14 +22,27 @@ const LANGUAGES: { code: GameLanguage; name: string; flag: string; isSvg?: boole
 
 const THEMES: PastelTheme[] = ["pink", "blue", "yellow", "green", "violet", "orange", "mint", "coral", "lavender", "gray"];
 
-const LABELS: Record<GameLanguage, { themes: string; languages: string; settings: string; home: string; mode: string }> = {
-    es: { themes: "Tema de color", languages: "Idioma", settings: "Ajustes", home: "Inicio", mode: "Cambiar modo claro/oscuro" },
-    de: { themes: "Farbthema", languages: "Sprache", settings: "Einstellungen", home: "Start", mode: "Hell-/Dunkelmodus wechseln" },
-    pl: { themes: "Motyw koloru", languages: "Język", settings: "Ustawienia", home: "Start", mode: "Przełącz tryb jasny/ciemny" },
-    ru: { themes: "Цветовая тема", languages: "Язык", settings: "Настройки", home: "Главная", mode: "Переключить светлую/тёмную тему" },
-    pt: { themes: "Tema de cor", languages: "Idioma", settings: "Definições", home: "Início", mode: "Alternar modo claro/escuro" },
-    uk: { themes: "Кольорова тема", languages: "Мова", settings: "Налаштування", home: "Головна", mode: "Перемкнути світлу/темну тему" },
-    en: { themes: "Color theme", languages: "Language", settings: "Settings", home: "Home", mode: "Toggle light/dark mode" },
+const LABELS: Record<
+    GameLanguage,
+    {
+        themes: string;
+        styleLabel: string;
+        styleM3: string;
+        styleM3Short: string;
+        stylePastel: string;
+        languages: string;
+        settings: string;
+        home: string;
+        mode: string;
+    }
+> = {
+    es: { themes: "Color de acento", styleLabel: "Estilo visual", styleM3: "Material 3", styleM3Short: "M3", stylePastel: "Pastel", languages: "Idioma", settings: "Ajustes", home: "Inicio", mode: "Cambiar modo claro/oscuro" },
+    de: { themes: "Akzentfarbe", styleLabel: "Designstil", styleM3: "Material 3", styleM3Short: "M3", stylePastel: "Pastell", languages: "Sprache", settings: "Einstellungen", home: "Start", mode: "Hell-/Dunkelmodus wechseln" },
+    pl: { themes: "Kolor akcentu", styleLabel: "Styl wizualny", styleM3: "Material 3", styleM3Short: "M3", stylePastel: "Pastel", languages: "Język", settings: "Ustawienia", home: "Start", mode: "Przełącz tryb jasny/ciemny" },
+    ru: { themes: "Акцентный цвет", styleLabel: "Стиль оформления", styleM3: "Material 3", styleM3Short: "M3", stylePastel: "Пастель", languages: "Язык", settings: "Настройки", home: "Главная", mode: "Переключить светлую/тёмную тему" },
+    pt: { themes: "Cor de destaque", styleLabel: "Estilo visual", styleM3: "Material 3", styleM3Short: "M3", stylePastel: "Pastel", languages: "Idioma", settings: "Definições", home: "Início", mode: "Alternar modo claro/escuro" },
+    uk: { themes: "Акцентний колір", styleLabel: "Стиль оформлення", styleM3: "Material 3", styleM3Short: "M3", stylePastel: "Пастель", languages: "Мова", settings: "Налаштування", home: "Головна", mode: "Перемкнути світлу/темну тему" },
+    en: { themes: "Accent color", styleLabel: "Visual style", styleM3: "Material 3", styleM3Short: "M3", stylePastel: "Pastel", languages: "Language", settings: "Settings", home: "Home", mode: "Toggle light/dark mode" },
 };
 
 export default function Header() {
@@ -38,6 +52,8 @@ export default function Header() {
         setThemeColor,
         themeMode,
         setThemeMode,
+        themeStyle,
+        setThemeStyle,
         activeStyle,
         activeGameName,
     } = useGameConfig();
@@ -84,13 +100,58 @@ export default function Header() {
 
     const isHome = pathname === "/";
     const isSoviet = themeColor === "soviet";
+    const isM3 = themeStyle === "material3";
     const currentLangObj = LANGUAGES.find((l) => l.code === gameLang) || LANGUAGES[0];
     const lbl = LABELS[gameLang] || LABELS.es;
+
+    const renderStyleSwitch = (compact = false) => (
+        <div
+            role="group"
+            aria-label={lbl.styleLabel}
+            style={{
+                backgroundColor: activeStyle.surfaceMuted,
+                borderColor: activeStyle.border,
+            }}
+            className={`inline-flex items-center rounded-full border p-0.5 ${compact ? "h-10" : "w-full h-10"}`}
+        >
+            <button
+                type="button"
+                aria-pressed={isM3}
+                onClick={() => setThemeStyle("material3")}
+                style={{
+                    backgroundColor: isM3 ? activeStyle.accentSoft : "transparent",
+                    color: isM3 ? activeStyle.onAccentSoft : activeStyle.textMuted,
+                }}
+                className={`inline-flex h-full items-center justify-center rounded-full px-3 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${compact ? "" : "flex-1"}`}
+            >
+                {compact ? (
+                    <>
+                        <span className="hidden xl:inline">{lbl.styleM3}</span>
+                        <span className="xl:hidden font-ui-sans font-bold tracking-tight">{lbl.styleM3Short}</span>
+                    </>
+                ) : (
+                    lbl.styleM3
+                )}
+            </button>
+            <button
+                type="button"
+                aria-pressed={!isM3}
+                onClick={() => setThemeStyle("pastel")}
+                style={{
+                    backgroundColor: !isM3 ? activeStyle.accentSoft : "transparent",
+                    color: !isM3 ? activeStyle.onAccentSoft : activeStyle.textMuted,
+                }}
+                className={`inline-flex h-full items-center justify-center rounded-full px-3 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${compact ? "" : "flex-1"}`}
+            >
+                {lbl.stylePastel}
+            </button>
+        </div>
+    );
 
     return (
         <header
             style={{
-                backgroundColor: activeStyle.card,
+                backgroundColor: isM3 ? activeStyle.surfaceLow : activeStyle.card,
                 borderColor: activeStyle.border,
                 color: activeStyle.text,
             }}
@@ -103,8 +164,8 @@ export default function Header() {
                     gold={activeStyle.gold || "#D4A017"}
                 />
             )}
-            <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
-                {/* Brand & Breadcrumb */}
+            <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-3 px-3 sm:px-6">
+                {/* Zone 1: Brand & Breadcrumb */}
                 <div className="flex items-center gap-2 min-w-0">
                     {!isHome && (
                         <Link
@@ -113,9 +174,8 @@ export default function Header() {
                             style={{
                                 backgroundColor: activeStyle.surfaceMuted,
                                 color: activeStyle.text,
-                                borderColor: activeStyle.border,
                             }}
-                            className="inline-flex sm:hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-opacity hover:opacity-80"
+                            className="inline-flex sm:hidden h-10 w-10 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-80"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
@@ -124,12 +184,22 @@ export default function Header() {
                     <Link
                         href="/"
                         style={{ color: activeStyle.text }}
-                        className="inline-flex items-center gap-2 font-bold text-base sm:text-lg tracking-tight whitespace-nowrap shrink-0 min-h-[40px]"
+                        className="font-display inline-flex items-center gap-2 font-bold text-base sm:text-lg tracking-tight whitespace-nowrap shrink-0 min-h-[40px]"
                     >
                         {isSoviet ? (
-                            <HammerAndSickle className="h-5 w-5 shrink-0" style={{ color: activeStyle.accent }} />
+                            <span
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-xl shrink-0"
+                                style={{ backgroundColor: activeStyle.accentSoft, color: activeStyle.accent }}
+                            >
+                                <HammerAndSickle className="h-4 w-4" />
+                            </span>
                         ) : (
-                            <Gamepad2 className="h-5 w-5 shrink-0" style={{ color: activeStyle.accent }} />
+                            <span
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-xl shrink-0"
+                                style={{ backgroundColor: activeStyle.accentSoft, color: activeStyle.onAccentSoft }}
+                            >
+                                <Gamepad2 className="h-4 w-4" />
+                            </span>
                         )}
                         <span>{t.common.titleLauncher}</span>
                     </Link>
@@ -137,15 +207,15 @@ export default function Header() {
                     {!isHome && activeGameName && (
                         <>
                             <span
-                                style={{ color: activeStyle.border }}
-                                className="hidden sm:inline select-none text-lg font-light"
+                                style={{ color: activeStyle.outline }}
+                                className="hidden sm:inline select-none text-base font-light opacity-50"
                                 aria-hidden="true"
                             >
                                 /
                             </span>
                             <span
                                 style={{ color: activeStyle.textMuted }}
-                                className="hidden sm:inline truncate max-w-[200px] text-sm font-semibold whitespace-nowrap"
+                                className="hidden sm:inline truncate max-w-[200px] text-sm font-medium whitespace-nowrap"
                                 title={activeGameName}
                             >
                                 {activeGameName}
@@ -154,8 +224,13 @@ export default function Header() {
                     )}
                 </div>
 
-                {/* Controls */}
+                {/* Zone 2: Controls */}
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    {/* Quick Desktop Material 3 / Pastel Switch */}
+                    <div className="hidden lg:flex items-center">
+                        {renderStyleSwitch(true)}
+                    </div>
+
                     {/* Desktop Theme Picker */}
                     <div className="relative hidden md:block" ref={colorMenuRef}>
                         <button
@@ -169,7 +244,7 @@ export default function Header() {
                                 backgroundColor: activeStyle.card,
                                 color: activeStyle.text,
                             }}
-                            className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors hover:opacity-90"
+                            className="inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors hover:opacity-90"
                             aria-label={lbl.themes}
                             aria-expanded={showColorMenu}
                         >
@@ -181,7 +256,7 @@ export default function Header() {
                                     className="h-3.5 w-3.5 rounded-full border border-black/15 shrink-0"
                                 />
                             )}
-                            <span className="capitalize">{themeNames[gameLang][themeColor]}</span>
+                            <span>{themeNames[gameLang][themeColor]}</span>
                             <ChevronDown className={`h-3.5 w-3.5 opacity-60 transition-transform ${showColorMenu ? "rotate-180" : ""}`} />
                         </button>
 
@@ -191,58 +266,72 @@ export default function Header() {
                                     backgroundColor: activeStyle.card,
                                     borderColor: activeStyle.border,
                                     color: activeStyle.text,
+                                    boxShadow: isM3
+                                        ? "0 8px 24px rgba(25, 28, 34, 0.14), 0 2px 6px rgba(25, 28, 34, 0.08)"
+                                        : "0 10px 25px rgba(0, 0, 0, 0.12)",
                                 }}
-                                className="absolute right-0 mt-2 w-56 rounded-2xl border p-3.5 shadow-lg animate-scale-in z-50"
+                                className="absolute right-0 mt-2 w-64 rounded-3xl border p-4 animate-scale-in z-50 flex flex-col gap-3.5"
                             >
-                                <div className="mb-2.5 flex items-center gap-1.5 px-1 text-[11px] font-bold uppercase tracking-wider" style={{ color: activeStyle.textMuted }}>
-                                    <Palette className="h-3.5 w-3.5" />
-                                    <span>{lbl.themes}</span>
+                                <div className="flex flex-col gap-2">
+                                    <div className="flex items-center gap-1.5 px-0.5 text-xs font-semibold" style={{ color: activeStyle.textMuted }}>
+                                        <Layers className="h-3.5 w-3.5" />
+                                        <span>{lbl.styleLabel}</span>
+                                    </div>
+                                    {renderStyleSwitch(false)}
                                 </div>
-                                <div className="grid grid-cols-5 gap-2">
-                                    {THEMES.map((col) => {
-                                        const colAccent = themeStyles[col][themeMode].accent;
-                                        const isSelected = themeColor === col;
-                                        return (
-                                            <button
-                                                key={col}
-                                                type="button"
-                                                onClick={() => {
-                                                    setThemeColor(col);
-                                                    setShowColorMenu(false);
-                                                }}
-                                                style={{ backgroundColor: colAccent }}
-                                                title={themeNames[gameLang][col]}
-                                                aria-label={themeNames[gameLang][col]}
-                                                aria-pressed={isSelected}
-                                                className={`relative flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer transition-transform hover:scale-110 ${isSelected ? "border-black/40 ring-2 ring-offset-1" : "border-black/15"}`}
-                                            >
-                                                {isSelected && <Check className="h-4 w-4 text-white drop-shadow-sm" strokeWidth={3} />}
-                                            </button>
-                                        );
-                                    })}
+
+                                <div className="h-px w-full" style={{ backgroundColor: activeStyle.border }} />
+
+                                <div className="flex flex-col gap-2.5">
+                                    <div className="flex items-center gap-1.5 px-0.5 text-xs font-semibold" style={{ color: activeStyle.textMuted }}>
+                                        <Palette className="h-3.5 w-3.5" />
+                                        <span>{lbl.themes}</span>
+                                    </div>
+                                    <div className="grid grid-cols-5 gap-2">
+                                        {THEMES.map((col) => {
+                                            const colAccent = getThemeConfig(col, themeMode, themeStyle).accent;
+                                            const isSelected = themeColor === col;
+                                            return (
+                                                <button
+                                                    key={col}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setThemeColor(col);
+                                                        setShowColorMenu(false);
+                                                    }}
+                                                    style={{ backgroundColor: colAccent }}
+                                                    title={themeNames[gameLang][col]}
+                                                    aria-label={themeNames[gameLang][col]}
+                                                    aria-pressed={isSelected}
+                                                    className={`relative flex h-9 w-9 items-center justify-center rounded-full border cursor-pointer transition-transform hover:scale-105 ${isSelected ? "border-black/40 ring-2 ring-offset-2" : "border-black/15"}`}
+                                                >
+                                                    {isSelected && <Check className="h-4 w-4 text-white drop-shadow-sm" strokeWidth={3} />}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setThemeColor("soviet");
+                                            setShowColorMenu(false);
+                                        }}
+                                        aria-label={themeNames[gameLang].soviet}
+                                        aria-pressed={isSoviet}
+                                        style={{
+                                            backgroundColor: isSoviet ? activeStyle.accentSoft : activeStyle.surfaceMuted,
+                                            color: isSoviet ? activeStyle.onAccentSoft : activeStyle.text,
+                                            borderColor: isSoviet ? activeStyle.gold || activeStyle.accent : "transparent",
+                                        }}
+                                        className="flex w-full items-center justify-between rounded-2xl border px-3 py-2 text-xs font-semibold cursor-pointer transition-colors hover:opacity-85"
+                                    >
+                                        <span className="flex items-center gap-2.5">
+                                            <SovietSwatch className="h-5 w-5" />
+                                            <span>{themeNames[gameLang].soviet}</span>
+                                        </span>
+                                        {isSoviet && <Check className="h-4 w-4 shrink-0" />}
+                                    </button>
                                 </div>
-                                <div className="my-2.5 h-px w-full" style={{ backgroundColor: activeStyle.border }} />
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setThemeColor("soviet");
-                                        setShowColorMenu(false);
-                                    }}
-                                    aria-label={themeNames[gameLang].soviet}
-                                    aria-pressed={isSoviet}
-                                    style={{
-                                        backgroundColor: isSoviet ? activeStyle.accentSoft : "transparent",
-                                        color: isSoviet ? activeStyle.accent : activeStyle.text,
-                                        borderColor: isSoviet ? activeStyle.gold || activeStyle.accent : "transparent",
-                                    }}
-                                    className="flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-xs font-bold cursor-pointer transition-colors hover:opacity-85"
-                                >
-                                    <span className="flex items-center gap-2.5">
-                                        <SovietSwatch className="h-5 w-5" />
-                                        <span>{themeNames[gameLang].soviet}</span>
-                                    </span>
-                                    {isSoviet && <Check className="h-4 w-4 shrink-0" />}
-                                </button>
                             </div>
                         )}
                     </div>
@@ -260,7 +349,7 @@ export default function Header() {
                                 backgroundColor: activeStyle.card,
                                 color: activeStyle.text,
                             }}
-                            className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors hover:opacity-90"
+                            className="inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors hover:opacity-90"
                             aria-label={lbl.languages}
                             aria-expanded={showLangMenu}
                         >
@@ -273,7 +362,7 @@ export default function Header() {
                             ) : (
                                 <span className="text-sm leading-none">{currentLangObj.flag}</span>
                             )}
-                            <span className="uppercase tracking-wider">{currentLangObj.code}</span>
+                            <span className="uppercase">{currentLangObj.code}</span>
                             <ChevronDown className={`h-3.5 w-3.5 opacity-60 transition-transform ${showLangMenu ? "rotate-180" : ""}`} />
                         </button>
 
@@ -283,8 +372,11 @@ export default function Header() {
                                     backgroundColor: activeStyle.card,
                                     borderColor: activeStyle.border,
                                     color: activeStyle.text,
+                                    boxShadow: isM3
+                                        ? "0 8px 24px rgba(25, 28, 34, 0.14), 0 2px 6px rgba(25, 28, 34, 0.08)"
+                                        : "0 10px 25px rgba(0, 0, 0, 0.12)",
                                 }}
-                                className="absolute right-0 mt-2 min-w-[176px] overflow-hidden rounded-2xl border py-1.5 shadow-lg animate-scale-in z-50"
+                                className="absolute right-0 mt-2 min-w-[184px] overflow-hidden rounded-3xl border p-1.5 animate-scale-in z-50"
                             >
                                 {LANGUAGES.map((lang) => {
                                     const isSelected = gameLang === lang.code;
@@ -298,9 +390,9 @@ export default function Header() {
                                             }}
                                             style={{
                                                 backgroundColor: isSelected ? activeStyle.accentSoft : "transparent",
-                                                color: isSelected ? activeStyle.accent : activeStyle.text,
+                                                color: isSelected ? activeStyle.onAccentSoft : activeStyle.text,
                                             }}
-                                            className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-bold cursor-pointer transition-colors hover:opacity-80"
+                                            className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left text-xs font-semibold cursor-pointer transition-colors hover:opacity-80"
                                         >
                                             <span className="flex items-center gap-2.5">
                                                 {lang.isSvg ? (
@@ -328,11 +420,11 @@ export default function Header() {
                                 setShowLangMenu(false);
                             }}
                             style={{
-                                borderColor: activeStyle.border,
+                                borderColor: showMobileSettings ? activeStyle.accent : activeStyle.border,
                                 backgroundColor: showMobileSettings ? activeStyle.accentSoft : activeStyle.card,
-                                color: showMobileSettings ? activeStyle.accent : activeStyle.text,
+                                color: showMobileSettings ? activeStyle.onAccentSoft : activeStyle.text,
                             }}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border cursor-pointer transition-colors"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-full border cursor-pointer transition-colors"
                             aria-label={lbl.settings}
                             aria-expanded={showMobileSettings}
                         >
@@ -346,16 +438,26 @@ export default function Header() {
                                     borderColor: activeStyle.border,
                                     color: activeStyle.text,
                                 }}
-                                className="fixed left-3 right-3 top-16 z-50 mx-auto max-w-sm rounded-2xl border p-4 shadow-xl animate-scale-in flex flex-col gap-4"
+                                className="fixed left-3 right-3 top-16 z-50 mx-auto max-w-sm rounded-3xl border p-4 shadow-xl animate-scale-in flex flex-col gap-4"
                             >
+                                <div className="flex flex-col gap-2">
+                                    <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: activeStyle.textMuted }}>
+                                        <Layers className="h-3.5 w-3.5" />
+                                        <span>{lbl.styleLabel}</span>
+                                    </div>
+                                    {renderStyleSwitch(false)}
+                                </div>
+
+                                <div className="h-px w-full" style={{ backgroundColor: activeStyle.border }} />
+
                                 <div className="flex flex-col gap-2.5">
-                                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: activeStyle.textMuted }}>
+                                    <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: activeStyle.textMuted }}>
                                         <Palette className="h-3.5 w-3.5" />
                                         <span>{lbl.themes}</span>
                                     </div>
                                     <div className="grid grid-cols-5 gap-2.5 justify-items-center">
                                         {THEMES.map((col) => {
-                                            const colAccent = themeStyles[col][themeMode].accent;
+                                            const colAccent = getThemeConfig(col, themeMode, themeStyle).accent;
                                             const isSelected = themeColor === col;
                                             return (
                                                 <button
@@ -365,14 +467,13 @@ export default function Header() {
                                                     style={{ backgroundColor: colAccent }}
                                                     aria-label={themeNames[gameLang][col]}
                                                     aria-pressed={isSelected}
-                                                    className={`relative flex h-10 w-10 items-center justify-center rounded-full border cursor-pointer transition-transform active:scale-95 ${isSelected ? "border-black/40 ring-2 ring-offset-1" : "border-black/15"}`}
+                                                    className={`relative flex h-10 w-10 items-center justify-center rounded-full border cursor-pointer transition-transform active:scale-95 ${isSelected ? "border-black/40 ring-2 ring-offset-2" : "border-black/15"}`}
                                                 >
                                                     {isSelected && <Check className="h-4 w-4 text-white drop-shadow-sm" strokeWidth={3} />}
                                                 </button>
                                             );
                                         })}
                                     </div>
-                                    <div className="h-px w-full my-0.5" style={{ backgroundColor: activeStyle.border }} />
                                     <button
                                         type="button"
                                         onClick={() => setThemeColor("soviet")}
@@ -380,10 +481,10 @@ export default function Header() {
                                         aria-pressed={isSoviet}
                                         style={{
                                             backgroundColor: isSoviet ? activeStyle.accentSoft : activeStyle.surfaceMuted,
-                                            color: isSoviet ? activeStyle.accent : activeStyle.text,
+                                            color: isSoviet ? activeStyle.onAccentSoft : activeStyle.text,
                                             borderColor: isSoviet ? activeStyle.gold || activeStyle.accent : "transparent",
                                         }}
-                                        className="flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer transition-colors"
+                                        className="flex min-h-[44px] w-full items-center justify-between rounded-2xl border px-3 py-2 text-xs font-semibold cursor-pointer transition-colors"
                                     >
                                         <span className="flex items-center gap-2.5">
                                             <SovietSwatch className="h-6 w-6" />
@@ -396,7 +497,7 @@ export default function Header() {
                                 <div className="h-px w-full" style={{ backgroundColor: activeStyle.border }} />
 
                                 <div className="flex flex-col gap-2.5">
-                                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: activeStyle.textMuted }}>
+                                    <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: activeStyle.textMuted }}>
                                         <Globe className="h-3.5 w-3.5" />
                                         <span>{lbl.languages}</span>
                                     </div>
@@ -413,10 +514,9 @@ export default function Header() {
                                                     }}
                                                     style={{
                                                         backgroundColor: isSelected ? activeStyle.accentSoft : activeStyle.surfaceMuted,
-                                                        color: isSelected ? activeStyle.accent : activeStyle.text,
-                                                        borderColor: isSelected ? activeStyle.accent : "transparent",
+                                                        color: isSelected ? activeStyle.onAccentSoft : activeStyle.text,
                                                     }}
-                                                    className="flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer transition-colors text-left"
+                                                    className="flex min-h-[44px] items-center gap-2 rounded-2xl px-3 py-2 text-xs font-semibold cursor-pointer transition-colors text-left"
                                                 >
                                                     {lang.isSvg ? (
                                                         <img src={lang.flag} alt="" className="h-3 w-4.5 rounded-[2px] border border-black/10 object-cover shrink-0" />
@@ -442,7 +542,7 @@ export default function Header() {
                             backgroundColor: activeStyle.card,
                             color: activeStyle.text,
                         }}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border cursor-pointer transition-colors hover:opacity-90"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border cursor-pointer transition-colors hover:opacity-90"
                         aria-label={lbl.mode}
                         title={lbl.mode}
                     >

@@ -80,7 +80,7 @@ export function AccountButton() {
                     backgroundColor: activeStyle.card,
                     color: activeStyle.text,
                 }}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors hover:opacity-90 disabled:opacity-60"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border px-3 sm:px-3.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors hover:opacity-90 disabled:opacity-60"
             >
                 <LogIn className="h-4 w-4 shrink-0" style={{ color: activeStyle.accent }} />
                 <span className="hidden sm:inline">{lbl.signIn}</span>
@@ -109,7 +109,7 @@ export function AccountButton() {
                         backgroundColor: open ? activeStyle.accentSoft : activeStyle.card,
                         color: activeStyle.text,
                     }}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border cursor-pointer transition-colors hover:opacity-90 overflow-hidden"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border cursor-pointer transition-colors hover:opacity-90 overflow-hidden"
                 >
                     {effective.photoURL ? (
                         // eslint-disable-next-line @next/next/no-img-element

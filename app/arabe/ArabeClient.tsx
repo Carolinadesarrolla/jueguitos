@@ -341,7 +341,7 @@ export default function ArabeGamePage() {
         <GameShell
             title={t.title}
             subtitle={t.subtitle}
-            maxWidthClass="max-w-3xl"
+            maxWidthClass="max-w-4xl"
             onHelp={() => setShowHelp(true)}
             onStats={() => setShowStats(true)}
             onReset={() => generateQuestion()}
@@ -352,88 +352,143 @@ export default function ArabeGamePage() {
             confettiRef={canvasRef}
             toast={toast}
             controls={
-                <div className="flex w-full flex-col gap-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2.5">
-                        <SegmentedControl<GameMode>
-                            ariaLabel="Modo"
-                            value={gameMode}
-                            onChange={(m) => {
-                                setGameMode(m);
-                                generateQuestion(m, direction, formsMode, letterWeights, wordWeights);
-                            }}
-                            options={[
-                                { value: "letras", label: t.lettersMode, icon: <BookOpen className="h-3.5 w-3.5" /> },
-                                {
-                                    value: "palabras",
-                                    label: t.wordsMode,
-                                    badge: mastery < 40 ? ui.recommended : undefined,
-                                },
-                            ]}
-                        />
+                <div className="flex w-full flex-col gap-3.5">
+                    <div
+                        style={{ borderColor: activeStyle.border }}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 sm:border-b"
+                    >
+                        <div
+                            style={{ borderColor: activeStyle.border }}
+                            className="flex-1 min-w-0 border-b sm:border-b-0"
+                        >
+                            <SegmentedControl<GameMode>
+                                ariaLabel="Modo"
+                                variant="tabs"
+                                hideBorder
+                                value={gameMode}
+                                onChange={(m) => {
+                                    setGameMode(m);
+                                    generateQuestion(m, direction, formsMode, letterWeights, wordWeights);
+                                }}
+                                options={[
+                                    { value: "letras", label: t.lettersMode, icon: <BookOpen className="h-3.5 w-3.5" /> },
+                                    {
+                                        value: "palabras",
+                                        label: t.wordsMode,
+                                        badge: mastery < 40 ? ui.recommended : undefined,
+                                    },
+                                ]}
+                            />
+                        </div>
 
-                        <div style={{ color: activeStyle.textMuted }} className="flex items-center gap-3 text-xs sm:text-sm font-semibold tabular-nums">
+                        <div style={{ color: activeStyle.textMuted }} className="flex items-center justify-end gap-3 text-xs sm:text-sm font-semibold tabular-nums shrink-0 pr-1">
                             <span>{t.mastery}: <strong style={{ color: activeStyle.accent }}>{gameMode === "letras" ? mastery : wordMastery}%</strong></span>
                             <span aria-hidden="true">·</span>
                             <span>{t.streak}: <strong style={{ color: activeStyle.text }}>{streak}</strong></span>
                         </div>
                     </div>
 
-                    <div className={`grid grid-cols-1 gap-2 ${gameMode === "letras" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-                        <SegmentedControl<DirectionMode>
-                            ariaLabel={t.direction}
-                            size="sm"
-                            fullWidth
-                            value={direction}
-                            onChange={(d) => {
-                                setDirection(d);
-                                generateQuestion(gameMode, d, formsMode, letterWeights, wordWeights);
-                            }}
-                            options={[
-                                { value: "ara-to-lat", label: t.araToLat, icon: <ArrowRightLeft className="h-3 w-3" /> },
-                                { value: "lat-to-ara", label: t.latToAra },
-                                { value: "mixto", label: t.mixed },
-                            ]}
-                        />
-                        {gameMode === "letras" && (
-                            <SegmentedControl<FormsMode>
-                                ariaLabel={t.practiceForms}
+                    <div
+                        style={{
+                            backgroundColor: activeStyle.card,
+                            borderColor: activeStyle.border,
+                            boxShadow: activeStyle.elevationCard,
+                        }}
+                        className={`grid grid-cols-1 gap-3.5 rounded-3xl border p-3.5 sm:p-4 ${
+                            gameMode === "letras"
+                                ? "md:grid-cols-2"
+                                : "lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]"
+                        }`}
+                    >
+                        <div className={`flex flex-col gap-1.5 min-w-0 ${gameMode === "letras" ? "md:col-span-2" : ""}`}>
+                            <span
+                                style={{ color: activeStyle.textMuted }}
+                                className="text-[11px] font-bold uppercase tracking-wider px-0.5"
+                            >
+                                {t.direction}
+                            </span>
+                            <SegmentedControl<DirectionMode>
+                                ariaLabel={t.direction}
                                 size="sm"
+                                variant="segmented"
+                                showCheck={false}
                                 fullWidth
-                                value={formsMode}
-                                onChange={(f) => {
-                                    setFormsMode(f);
-                                    generateQuestion(gameMode, direction, f, letterWeights, wordWeights);
+                                value={direction}
+                                onChange={(d) => {
+                                    setDirection(d);
+                                    generateQuestion(gameMode, d, formsMode, letterWeights, wordWeights);
                                 }}
                                 options={[
-                                    { value: "isolated", label: t.practiceFormsIsolated },
-                                    { value: "all", label: t.practiceFormsAll },
+                                    { value: "ara-to-lat", label: t.araToLat, icon: <ArrowRightLeft className="h-3 w-3" /> },
+                                    { value: "lat-to-ara", label: t.latToAra },
+                                    { value: "mixto", label: t.mixed },
                                 ]}
                             />
+                        </div>
+                        {gameMode === "letras" && (
+                            <div className="flex flex-col gap-1.5 min-w-0">
+                                <span
+                                    style={{ color: activeStyle.textMuted }}
+                                    className="text-[11px] font-bold uppercase tracking-wider px-0.5"
+                                >
+                                    {t.practiceForms}
+                                </span>
+                                <SegmentedControl<FormsMode>
+                                    ariaLabel={t.practiceForms}
+                                    size="sm"
+                                    variant="segmented"
+                                    showCheck={false}
+                                    fullWidth
+                                    value={formsMode}
+                                    onChange={(f) => {
+                                        setFormsMode(f);
+                                        generateQuestion(gameMode, direction, f, letterWeights, wordWeights);
+                                    }}
+                                    options={[
+                                        { value: "isolated", label: t.practiceFormsIsolated },
+                                        { value: "all", label: t.practiceFormsAll },
+                                    ]}
+                                />
+                            </div>
                         )}
-                        <SegmentedControl<InputMethod>
-                            ariaLabel={t.inputMethod}
-                            size="sm"
-                            fullWidth
-                            value={inputMethod}
-                            onChange={(m) => {
-                                setInputMethod(m);
-                                setTypedValue("");
-                                setAnswered(false);
-                                setIsCorrect(null);
-                            }}
-                            options={[
-                                { value: "opciones", label: t.options },
-                                { value: "escritura", label: t.writing, icon: <Keyboard className="h-3 w-3" /> },
-                            ]}
-                        />
+                        <div className="flex flex-col gap-1.5 min-w-0">
+                            <span
+                                style={{ color: activeStyle.textMuted }}
+                                className="text-[11px] font-bold uppercase tracking-wider px-0.5"
+                            >
+                                {t.inputMethod}
+                            </span>
+                            <SegmentedControl<InputMethod>
+                                ariaLabel={t.inputMethod}
+                                size="sm"
+                                variant="segmented"
+                                showCheck={false}
+                                fullWidth
+                                value={inputMethod}
+                                onChange={(m) => {
+                                    setInputMethod(m);
+                                    setTypedValue("");
+                                    setAnswered(false);
+                                    setIsCorrect(null);
+                                }}
+                                options={[
+                                    { value: "opciones", label: t.options },
+                                    { value: "escritura", label: t.writing, icon: <Keyboard className="h-3 w-3" /> },
+                                ]}
+                            />
+                        </div>
                     </div>
                 </div>
             }
         >
             {/* Main Flashcard */}
             <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                className="flex flex-col items-center justify-center rounded-3xl border p-6 sm:p-8 text-center shadow-xs min-h-[200px] sm:min-h-[230px]"
+                style={{
+                    backgroundColor: activeStyle.card,
+                    borderColor: activeStyle.border,
+                    boxShadow: activeStyle.elevationCard,
+                }}
+                className="flex flex-col items-center justify-center rounded-3xl border p-6 sm:p-9 text-center min-h-[205px] sm:min-h-[235px]"
             >
                 <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold mb-3">
                     {activeDirection === "ara-to-lat" ? t.araToLat : ui.findChar}
@@ -539,16 +594,24 @@ export default function ArabeGamePage() {
                                 borderColor: activeStyle.border,
                                 color: activeStyle.text,
                             }}
-                            className="flex-1 min-w-0 h-12 rounded-2xl border px-4 text-sm sm:text-base font-semibold disabled:opacity-50"
+                            className="flex-1 min-w-0 h-12 rounded-full border px-5 text-sm sm:text-base font-semibold disabled:opacity-50"
                         />
-                        <button
-                            type="submit"
-                            disabled={answered || !typedValue.trim()}
-                            style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                            className="h-12 shrink-0 rounded-2xl px-4 sm:px-5 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-40"
-                        >
-                            {t.check}
-                        </button>
+                        {(() => {
+                            const checkDisabled = answered || !typedValue.trim();
+                            return (
+                                <button
+                                    type="submit"
+                                    disabled={checkDisabled}
+                                    style={{
+                                        backgroundColor: checkDisabled ? activeStyle.surfaceHigh : activeStyle.accent,
+                                        color: checkDisabled ? activeStyle.textMuted : activeStyle.btnText,
+                                    }}
+                                    className="h-12 shrink-0 rounded-full px-5 sm:px-6 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-colors disabled:cursor-not-allowed"
+                                >
+                                    {t.check}
+                                </button>
+                            );
+                        })()}
                     </form>
 
                     {activeDirection === "lat-to-ara" && (
@@ -610,7 +673,7 @@ export default function ArabeGamePage() {
                         type="button"
                         onClick={() => generateQuestion()}
                         style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                        className="inline-flex min-h-[48px] w-full sm:w-auto sm:min-w-[220px] items-center justify-center gap-2 rounded-2xl px-6 text-sm font-bold cursor-pointer transition-opacity hover:opacity-90"
+                        className="inline-flex min-h-[48px] w-full sm:w-auto sm:min-w-[220px] items-center justify-center gap-2 rounded-full px-7 text-sm font-bold cursor-pointer transition-opacity hover:opacity-90"
                     >
                         <span>{t.next}</span>
                         <ChevronRight className="h-4 w-4" />
@@ -688,7 +751,7 @@ export default function ArabeGamePage() {
                             type="button"
                             onClick={handleShare}
                             style={{ backgroundColor: activeStyle.surfaceMuted, borderColor: activeStyle.border, color: activeStyle.text }}
-                            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-4 text-xs font-bold cursor-pointer hover:opacity-85"
+                            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border px-4 text-xs font-bold cursor-pointer hover:opacity-85"
                         >
                             <Share2 className="h-3.5 w-3.5" />
                             <span>{ui.share}</span>
