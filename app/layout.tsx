@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import ClientProviders from "@/components/ClientProviders";
@@ -21,8 +21,15 @@ const montserratAlternates = localFont({
 });
 
 export const metadata: Metadata = {
-    title: "Juegitos - Launcher de Minijuegos",
-    description: "Una colección de minijuegos modernos, limpios y coquetos.",
+    title: "Jueguitos — Colección de Minijuegos",
+    description: "Una colección limpia, accesible y adaptable de minijuegos de colores, geografía, lógica e idiomas.",
+};
+
+export const viewport: Viewport = {
+    width: "device-width",
+    initialScale: 1,
+    maximumScale: 5,
+    viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -33,9 +40,10 @@ export default function RootLayout({
     return (
         <html
             lang="es"
+            suppressHydrationWarning
             className={`${montserratAlternates.className} ${montserratAlternates.variable} h-full antialiased`}
         >
-            <body className="min-h-full flex flex-col">
+            <body className="min-h-[100dvh] flex flex-col overflow-x-hidden">
                 <ClientProviders>{children}</ClientProviders>
             </body>
         </html>
