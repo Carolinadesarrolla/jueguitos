@@ -6,7 +6,6 @@ import { useGameConfig } from "@/components/GameConfigContext";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
 import {
     DIACRITICS,
-    getDisplaySymbol,
     type IPADiacritic,
     type IPAItem,
 } from "@/lib/games/data/ipa";
@@ -20,6 +19,7 @@ import {
 import { pickWeightedItem } from "@/lib/games/adaptive";
 import type { GameLanguage } from "@/components/LanguageProvider";
 import { getIPAFullName, type IPALocaleDict } from "@/lib/games/ipa-i18n";
+import { IPASymbol } from "./IPASymbol";
 import { ToneContourSvg } from "./ToneContourSvg";
 
 type SubMode = "identify" | "apply";
@@ -119,7 +119,7 @@ export function IPADiacriticsMode({
             ? selectedDiacritic
                 ? applyDiacritic(target.builderBase, selectedDiacritic)
                 : target.builderBase
-            : getDisplaySymbol(target);
+            : null;
 
     const targetName = getIPAFullName(target, dict, lang);
     const wasCorrect =
@@ -221,9 +221,15 @@ export function IPADiacriticsMode({
                                         color: wasCorrect ? activeStyle.successText : activeStyle.dangerText,
                                     }}
                                 >
-                                    {wasCorrect
-                                        ? `✓ ${dict.ui.correctLabel}`
-                                        : `✕ ${dict.ui.incorrectLabel} → [${target.builderResult}] (${target.display})`}
+                                    {wasCorrect ? (
+                                        `✓ ${dict.ui.correctLabel}`
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1">
+                                            <span>{`✕ ${dict.ui.incorrectLabel} → [${target.builderResult}] (`}</span>
+                                            <IPASymbol item={target} className="text-base" />
+                                            <span>)</span>
+                                        </span>
+                                    )}
                                 </span>
                                 <span style={{ color: activeStyle.textMuted }} className="font-ipa">
                                     · {dict.ui.exampleLabel}: {target.example}
@@ -234,8 +240,8 @@ export function IPADiacriticsMode({
                 ) : (
                     <>
                         <div className="flex items-center justify-center gap-4">
-                            <span className="font-ipa text-6xl sm:text-7xl font-medium leading-none">
-                                {previewGlyph}
+                            <span className="font-ipa text-6xl sm:text-7xl font-medium leading-none inline-flex items-center justify-center">
+                                <IPASymbol item={target} />
                             </span>
                             {target.category === "tone" && (
                                 <ToneContourSvg tone={target} size={46} className="opacity-85" />
@@ -295,12 +301,14 @@ export function IPADiacriticsMode({
                                 type="button"
                                 disabled={answered}
                                 onClick={() => handlePickApply(opt)}
-                                aria-label={answered ? dict.diacriticNames[opt.labelKey] || opt.display : opt.display}
+                                aria-label={answered ? dict.diacriticNames[opt.labelKey] || opt.codePoints : opt.codePoints}
                                 title={answered ? dict.diacriticNames[opt.labelKey] : undefined}
                                 style={{ backgroundColor: bg, borderColor: border, color }}
                                 className="flex flex-col items-center justify-center gap-0.5 min-h-[68px] rounded-2xl border p-2 transition-colors cursor-pointer hover:opacity-85 disabled:cursor-default"
                             >
-                                <span className="font-ipa text-3xl leading-none">{opt.display}</span>
+                                <span className="font-ipa text-3xl leading-none inline-flex items-center justify-center">
+                                    <IPASymbol item={opt} />
+                                </span>
                                 {answered && (
                                     <span className="text-[10px] font-semibold leading-tight text-center truncate w-full px-1">
                                         {dict.diacriticNames[opt.labelKey]}

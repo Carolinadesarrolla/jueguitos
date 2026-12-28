@@ -8,7 +8,6 @@ import { SegmentedControl } from "@/components/game/SegmentedControl";
 import { StatTile, DistributionBar, ResetConfirmButton } from "@/components/game/StatsWidgets";
 import {
     ALL_IPA_ITEMS,
-    getDisplaySymbol,
     type IPACategory,
 } from "@/lib/games/data/ipa";
 import {
@@ -21,6 +20,7 @@ import {
 import { computeMasteryPercent } from "@/lib/games/adaptive";
 import type { GameLanguage } from "@/components/LanguageProvider";
 import { getIPAFullName, type IPALocaleDict } from "@/lib/games/ipa-i18n";
+import { IPASymbol } from "./IPASymbol";
 
 export type StatsScope = "global" | PlayableIPAMode;
 
@@ -296,8 +296,8 @@ export function IPAStatsModal({
                                     style={{ backgroundColor: activeStyle.surfaceMuted, borderColor: activeStyle.border }}
                                 >
                                     <div className="flex items-center gap-2 min-w-0">
-                                        <span className="font-ipa text-lg font-medium shrink-0 w-7 text-center">
-                                            {getDisplaySymbol(item)}
+                                        <span className="font-ipa text-lg font-medium shrink-0 w-7 inline-flex items-center justify-center">
+                                            <IPASymbol item={item} />
                                         </span>
                                         <span className="truncate font-semibold">
                                             {getIPAFullName(item, dict, lang)}

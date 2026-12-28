@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { RotateCcw, Eye, CheckCircle2 } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
-import { ALL_IPA_ITEMS, getDisplaySymbol, type IPAItem } from "@/lib/games/data/ipa";
+import { ALL_IPA_ITEMS, type IPAItem } from "@/lib/games/data/ipa";
 import { getArticulatoryNote, getSymbolExamples } from "@/lib/games/data/ipa-notes";
 import {
     buildReviewQueue,
@@ -15,6 +15,7 @@ import {
 import type { GameLanguage } from "@/components/LanguageProvider";
 import { getIPAFullName, type IPALocaleDict } from "@/lib/games/ipa-i18n";
 import type { IPAToolsDict } from "@/lib/games/ipa-tools-i18n";
+import { IPASymbol } from "./IPASymbol";
 import { ToneContourSvg } from "./ToneContourSvg";
 
 interface IPAReviewModeProps {
@@ -129,7 +130,6 @@ export function IPAReviewMode({
 
     if (!currentItem) return null;
 
-    const displaySym = getDisplaySymbol(currentItem);
     const fullName = getIPAFullName(currentItem, dict, lang);
     const articNote = getArticulatoryNote(currentItem, lang);
     const examples = getSymbolExamples(currentItem);
@@ -184,14 +184,8 @@ export function IPAReviewMode({
                 </span>
 
                 <div className="flex items-center justify-center gap-4">
-                    <span className="font-ipa text-7xl font-medium leading-none">
-                        {showBrackets &&
-                        (currentItem.category === "pulmonic" ||
-                            currentItem.category === "non_pulmonic" ||
-                            currentItem.category === "vowel" ||
-                            currentItem.category === "other")
-                            ? `[${displaySym}]`
-                            : displaySym}
+                    <span className="font-ipa text-7xl font-medium leading-none inline-flex items-center justify-center">
+                        <IPASymbol item={currentItem} brackets={showBrackets} />
                     </span>
                     {currentItem.category === "tone" && (
                         <ToneContourSvg tone={currentItem} size={46} className="opacity-85" />

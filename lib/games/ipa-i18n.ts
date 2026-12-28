@@ -252,16 +252,15 @@ const ES: IPALocaleDict = {
         labiovelar: "Labiovelar",
         labiopalatal: "Labiopalatal",
         epiglottal: "Epiglotal",
-        postalveolar: "Postalveolar",
-        alveolar_lateral: "Alveolar lateral",
+        alveolopalatal: "Alveolopalatal",
+        alveolar: "Alveolar",
         simultaneous: "ʃ y x simultáneas",
     },
     otherManners: {
         fricative: "Fricativa",
         approximant: "Aproximante",
         plosive: "Oclusiva",
-        lateral_flap: "Vibrante lateral",
-        simultaneous: "Simultánea",
+        lateral_flap: "Vibrante simple lateral",
     },
     otherNames: {
         other_ʍ: "Fricativa labiovelar sorda",
@@ -270,9 +269,9 @@ const ES: IPALocaleDict = {
         other_ʜ: "Fricativa epiglotal sorda",
         other_ʢ: "Fricativa epiglotal sonora",
         other_ʡ: "Oclusiva epiglotal",
-        other_ɕ: "Fricativa postalveolar sorda",
-        other_ʑ: "Fricativa postalveolar sonora",
-        other_ɺ: "Vibrante alveolar lateral sonora",
+        other_ɕ: "Fricativa alveolopalatal sorda",
+        other_ʑ: "Fricativa alveolopalatal sonora",
+        other_ɺ: "Vibrante simple alveolar lateral sonora",
         other_ɧ: "ʃ y x simultáneas",
     },
     diacriticNames: {
@@ -551,8 +550,8 @@ const EN: IPALocaleDict = {
         labiovelar: "Labial-velar",
         labiopalatal: "Labial-palatal",
         epiglottal: "Epiglottal",
-        postalveolar: "Alveolo-palatal",
-        alveolar_lateral: "Alveolar lateral",
+        alveolopalatal: "Alveolo-palatal",
+        alveolar: "Alveolar",
         simultaneous: "Simultaneous ʃ and x",
     },
     otherManners: {
@@ -560,7 +559,6 @@ const EN: IPALocaleDict = {
         approximant: "Approximant",
         plosive: "Plosive",
         lateral_flap: "Lateral flap",
-        simultaneous: "Simultaneous",
     },
     otherNames: {
         other_ʍ: "Voiceless labial-velar fricative",
@@ -569,8 +567,8 @@ const EN: IPALocaleDict = {
         other_ʜ: "Voiceless epiglottal fricative",
         other_ʢ: "Voiced epiglottal fricative",
         other_ʡ: "Epiglottal plosive",
-        other_ɕ: "Voiceless postalveolar fricative",
-        other_ʑ: "Voiced postalveolar fricative",
+        other_ɕ: "Voiceless alveolo-palatal fricative",
+        other_ʑ: "Voiced alveolo-palatal fricative",
         other_ɺ: "Voiced alveolar lateral flap",
         other_ɧ: "Simultaneous ʃ and x",
     },
@@ -850,8 +848,8 @@ const DE: IPALocaleDict = {
         labiovelar: "Labiovelar",
         labiopalatal: "Labiopalatal",
         epiglottal: "Epiglottal",
-        postalveolar: "Alveolo-palatal",
-        alveolar_lateral: "Alveolar lateral",
+        alveolopalatal: "Alveolo-palatal",
+        alveolar: "Alveolar",
         simultaneous: "Simultanes ʃ und x",
     },
     otherManners: {
@@ -859,7 +857,6 @@ const DE: IPALocaleDict = {
         approximant: "Approximant",
         plosive: "Plosiv",
         lateral_flap: "Lateraler Flap",
-        simultaneous: "Simultan",
     },
     otherNames: {
         other_ʍ: "Stimmloser labiovelarer Frikativ",
@@ -868,8 +865,8 @@ const DE: IPALocaleDict = {
         other_ʜ: "Stimmloser epiglottaler Frikativ",
         other_ʢ: "Stimmhafter epiglottaler Frikativ",
         other_ʡ: "Epiglottaler Plosiv",
-        other_ɕ: "Stimmloser postalveolarer Frikativ",
-        other_ʑ: "Stimmhafter postalveolarer Frikativ",
+        other_ɕ: "Stimmloser alveolo-palataler Frikativ",
+        other_ʑ: "Stimmhafter alveolo-palataler Frikativ",
         other_ɺ: "Stimmhafter alveolarer Lateral-Flap",
         other_ɧ: "Simultanes ʃ und x",
     },
@@ -1149,8 +1146,8 @@ const PL: IPALocaleDict = {
         labiovelar: "Wargowo-miękkopodniebienna",
         labiopalatal: "Wargowo-podniebienna",
         epiglottal: "Nagłośniowa",
-        postalveolar: "Dziąsłowo-podniebienna",
-        alveolar_lateral: "Dziąsłowa boczna",
+        alveolopalatal: "Dziąsłowo-podniebienna",
+        alveolar: "Dziąsłowa",
         simultaneous: "Jednoczesne ʃ i x",
     },
     otherManners: {
@@ -1158,7 +1155,6 @@ const PL: IPALocaleDict = {
         approximant: "Aproksymant",
         plosive: "Zwarta",
         lateral_flap: "Uderzeniowa boczna",
-        simultaneous: "Jednoczesna",
     },
     otherNames: {
         other_ʍ: "Bezdźwięczna szczelinowa wargowo-miękkopodniebienna",
@@ -1167,8 +1163,8 @@ const PL: IPALocaleDict = {
         other_ʜ: "Bezdźwięczna szczelinowa nagłośniowa",
         other_ʢ: "Dźwięczna szczelinowa nagłośniowa",
         other_ʡ: "Zwarta nagłośniowa",
-        other_ɕ: "Bezdźwięczna szczelinowa zadziąsłowa",
-        other_ʑ: "Dźwięczna szczelinowa zadziąsłowa",
+        other_ɕ: "Bezdźwięczna szczelinowa dziąsłowo-podniebienna",
+        other_ʑ: "Dźwięczna szczelinowa dziąsłowo-podniebienna",
         other_ɺ: "Dźwięczna uderzeniowa dziąsłowa boczna",
         other_ɧ: "Jednoczesne ʃ i x",
     },
@@ -1448,16 +1444,15 @@ const PT: IPALocaleDict = {
         labiovelar: "Labiovelar",
         labiopalatal: "Labiopalatal",
         epiglottal: "Epiglotal",
-        postalveolar: "Pós-alveolar",
-        alveolar_lateral: "Alveolar lateral",
+        alveolopalatal: "Alveolopalatal",
+        alveolar: "Alveolar",
         simultaneous: "ʃ e x simultâneas",
     },
     otherManners: {
         fricative: "Fricativa",
         approximant: "Aproximante",
         plosive: "Oclusiva",
-        lateral_flap: "Vibrante lateral",
-        simultaneous: "Simultânea",
+        lateral_flap: "Vibrante simples lateral",
     },
     otherNames: {
         other_ʍ: "Fricativa labiovelar surda",
@@ -1466,9 +1461,9 @@ const PT: IPALocaleDict = {
         other_ʜ: "Fricativa epiglotal surda",
         other_ʢ: "Fricativa epiglotal sonora",
         other_ʡ: "Oclusiva epiglotal",
-        other_ɕ: "Fricativa pós-alveolar surda",
-        other_ʑ: "Fricativa pós-alveolar sonora",
-        other_ɺ: "Vibrante alveolar lateral sonora",
+        other_ɕ: "Fricativa alveolopalatal surda",
+        other_ʑ: "Fricativa alveolopalatal sonora",
+        other_ɺ: "Vibrante simples alveolar lateral sonora",
         other_ɧ: "ʃ e x simultâneas",
     },
     diacriticNames: {
@@ -1747,8 +1742,8 @@ const RU: IPALocaleDict = {
         labiovelar: "Лабиовелярный",
         labiopalatal: "Лабиопалатальный",
         epiglottal: "Эпиглоттальный",
-        postalveolar: "Альвеоло-палатальный",
-        alveolar_lateral: "Альвеолярный боковой",
+        alveolopalatal: "Альвеоло-палатальный",
+        alveolar: "Альвеолярный",
         simultaneous: "Одновременные ʃ и x",
     },
     otherManners: {
@@ -1756,7 +1751,6 @@ const RU: IPALocaleDict = {
         approximant: "Аппроксимант",
         plosive: "Взрывной",
         lateral_flap: "Боковой одноударный",
-        simultaneous: "Одновременный",
     },
     otherNames: {
         other_ʍ: "Глухой лабиовелярный фрикативный",
@@ -1765,8 +1759,8 @@ const RU: IPALocaleDict = {
         other_ʜ: "Глухой эпиглоттальный фрикативный",
         other_ʢ: "Звонкий эпиглоттальный фрикативный",
         other_ʡ: "Эпиглоттальный взрывной",
-        other_ɕ: "Глухой постальвеолярный фрикативный",
-        other_ʑ: "Звонкий постальвеолярный фрикативный",
+        other_ɕ: "Глухой альвеоло-палатальный фрикативный",
+        other_ʑ: "Звонкий альвеоло-палатальный фрикативный",
         other_ɺ: "Звонкий альвеолярный боковой одноударный",
         other_ɧ: "Одновременные ʃ и x",
     },
@@ -2046,8 +2040,8 @@ const UK: IPALocaleDict = {
         labiovelar: "Лабіовелярний",
         labiopalatal: "Лабіопалатальний",
         epiglottal: "Епіглотальний",
-        postalveolar: "Альвеоло-палатальний",
-        alveolar_lateral: "Альвеолярний бічний",
+        alveolopalatal: "Альвеоло-палатальний",
+        alveolar: "Альвеолярний",
         simultaneous: "Одночасні ʃ і x",
     },
     otherManners: {
@@ -2055,7 +2049,6 @@ const UK: IPALocaleDict = {
         approximant: "Апроксимант",
         plosive: "Проривний",
         lateral_flap: "Бічний одноударний",
-        simultaneous: "Одночасний",
     },
     otherNames: {
         other_ʍ: "Глухий лабіовелярний фрикативний",
@@ -2064,8 +2057,8 @@ const UK: IPALocaleDict = {
         other_ʜ: "Глухий епіглотальний фрикативний",
         other_ʢ: "Дзвінкий епіглотальний фрикативний",
         other_ʡ: "Епіглотальний проривний",
-        other_ɕ: "Глухий постальвеолярний фрикативний",
-        other_ʑ: "Дзвінкий постальвеолярний фрикативний",
+        other_ɕ: "Глухий альвеоло-палатальний фрикативний",
+        other_ʑ: "Дзвінкий альвеоло-палатальний фрикативний",
         other_ɺ: "Дзвінкий альвеолярний бічний одноударний",
         other_ɧ: "Одночасні ʃ і x",
     },
@@ -2254,8 +2247,18 @@ export const IPA_I18N: Record<GameLanguage, IPALocaleDict> = {
     uk: UK,
 };
 
+const VOWEL_WORD: Record<GameLanguage, string> = {
+    es: "Vocal",
+    pt: "Vogal",
+    en: "Vowel",
+    de: "Vokal",
+    pl: "Samogłoska",
+    ru: "Гласный",
+    uk: "Голосний",
+};
+
 /** Returns the exact textbook name of any 2020 IPA item in the active language. */
-export function getIPAItemName(item: IPAItem, dict: IPALocaleDict): string {
+export function getIPAItemName(item: IPAItem, dict: IPALocaleDict, lang: GameLanguage = "es"): string {
     switch (item.category) {
         case "pulmonic":
             return `${dict.manners[item.manner]} ${dict.places[item.place].toLowerCase()} ${dict.voicing[item.voicing].toLowerCase()}`;
@@ -2267,7 +2270,7 @@ export function getIPAItemName(item: IPAItem, dict: IPALocaleDict): string {
         case "other":
             return dict.otherNames[item.labelKey] || item.labelKey;
         case "vowel":
-            return `${dict.categories.vowel.slice(0, -1).replace(/e$/, "a") === "Voca" ? "Vocal" : ""} ${dict.heights[item.height].toLowerCase()} ${dict.backness[item.backness].toLowerCase()} ${dict.rounding[item.rounding].toLowerCase()}`.trim();
+            return `${VOWEL_WORD[lang]} ${dict.heights[item.height].toLowerCase()} ${dict.backness[item.backness].toLowerCase()} ${dict.rounding[item.rounding].toLowerCase()}`;
         case "diacritic":
             return dict.diacriticNames[item.labelKey] || item.labelKey;
         case "suprasegmental":
@@ -2277,17 +2280,7 @@ export function getIPAItemName(item: IPAItem, dict: IPALocaleDict): string {
     }
 }
 
-/** Better localized full vowel description without fragile string slicing */
+/** Localized full description for any 2020 IPA item. */
 export function getIPAFullName(item: IPAItem, dict: IPALocaleDict, lang: GameLanguage): string {
-    if (item.category !== "vowel") return getIPAItemName(item, dict);
-    const vowelWord: Record<GameLanguage, string> = {
-        es: "Vocal",
-        pt: "Vogal",
-        en: "Vowel",
-        de: "Vokal",
-        pl: "Samogłoska",
-        ru: "Гласный",
-        uk: "Голосний",
-    };
-    return `${vowelWord[lang]} ${dict.heights[item.height].toLowerCase()} ${dict.backness[item.backness].toLowerCase()} ${dict.rounding[item.rounding].toLowerCase()}`;
+    return getIPAItemName(item, dict, lang);
 }

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Timer, Play, Share2, Check, X, RotateCcw, Flame, BookmarkPlus } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
-import { getDisplaySymbol, type IPACategory } from "@/lib/games/data/ipa";
+import type { IPACategory } from "@/lib/games/data/ipa";
 import {
     computeExamSummary,
     formatDailyShareText,
@@ -19,6 +19,7 @@ import {
 import type { GameLanguage } from "@/components/LanguageProvider";
 import { getIPAFullName, type IPALocaleDict } from "@/lib/games/ipa-i18n";
 import type { IPAToolsDict } from "@/lib/games/ipa-tools-i18n";
+import { IPASymbol } from "./IPASymbol";
 import { ToneContourSvg } from "./ToneContourSvg";
 
 type ExamTab = "daily" | "custom";
@@ -401,16 +402,6 @@ export function IPAExamMode({
     const q = questions[currentIdx];
     if (!q) return null;
 
-    const showSym = (it: ExamQuestion["item"]) => {
-        const s = getDisplaySymbol(it);
-        const isSeg =
-            it.category === "pulmonic" ||
-            it.category === "non_pulmonic" ||
-            it.category === "vowel" ||
-            it.category === "other";
-        return showBrackets && isSeg ? `[${s}]` : s;
-    };
-
     return (
         <div className="flex flex-col gap-4 w-full">
             <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
@@ -441,8 +432,8 @@ export function IPAExamMode({
             >
                 {q.direction === "sym-to-name" ? (
                     <div className="flex items-center justify-center gap-4">
-                        <span className="font-ipa text-6xl sm:text-7xl font-medium leading-none">
-                            {showSym(q.item)}
+                        <span className="font-ipa text-6xl sm:text-7xl font-medium leading-none inline-flex items-center justify-center">
+                            <IPASymbol item={q.item} brackets={showBrackets} />
                         </span>
                         {q.item.category === "tone" && (
                             <ToneContourSvg tone={q.item} size={44} className="opacity-85" />
@@ -496,10 +487,12 @@ export function IPAExamMode({
                                 q.direction === "name-to-sym" ? "font-ipa text-2xl sm:text-3xl" : "text-sm font-semibold text-left justify-between"
                             }`}
                         >
-                            <span>
-                                {q.direction === "name-to-sym"
-                                    ? getDisplaySymbol(opt)
-                                    : getIPAFullName(opt, dict, lang)}
+                            <span className="inline-flex items-center justify-center">
+                                {q.direction === "name-to-sym" ? (
+                                    <IPASymbol item={opt} />
+                                ) : (
+                                    getIPAFullName(opt, dict, lang)
+                                )}
                             </span>
                             {pickedId && isRight && <Check className="h-4 w-4 shrink-0" />}
                             {pickedId && isPicked && !isRight && <X className="h-4 w-4 shrink-0" />}

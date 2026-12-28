@@ -25,10 +25,10 @@ export function appendIPAToken(current: string, token: string): string {
     return `${current}${token}`;
 }
 
-/** Applies a diacritic mark to the last character/cluster (or inserts a standalone space + mark if empty). */
+/** Applies a diacritic mark to the last character/cluster (or inserts a standalone spacing form if empty). */
 export function applyMarkToLastCluster(current: string, mark: string): string {
     if (!mark) return current;
-    if (!current) return `◌${mark}`;
+    if (!current) return `\u00A0${mark}`;
     // Avoid duplicating the exact same trailing combining mark
     if (current.endsWith(mark)) return current;
     return `${current}${mark}`;

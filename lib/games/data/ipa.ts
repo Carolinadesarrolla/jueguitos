@@ -100,8 +100,8 @@ export interface IPAOtherSymbol {
     codePoints: string;
     labelKey: string;
     voicing: IPAVoicing;
-    placeGroup: "labiovelar" | "labiopalatal" | "epiglottal" | "postalveolar" | "alveolar_lateral" | "simultaneous";
-    mannerGroup: "fricative" | "approximant" | "plosive" | "lateral_flap" | "simultaneous";
+    placeGroup: "labiovelar" | "labiopalatal" | "epiglottal" | "alveolopalatal" | "alveolar" | "simultaneous";
+    mannerGroup: "fricative" | "approximant" | "plosive" | "lateral_flap";
 }
 
 export interface IPAVowel {
@@ -122,7 +122,7 @@ export interface IPAVowel {
 export interface IPADiacritic {
     id: string;
     category: "diacritic";
-    /** Display form with dotted circle or spacing glyph */
+    /** Standalone display string (raw combining mark when usesPlaceholder is true, rendered via SVG placeholder) */
     display: string;
     /** Raw Unicode character(s) to append to a base symbol */
     mark: string;
@@ -138,6 +138,8 @@ export interface IPADiacritic {
     noteKey?: string;
     /** True when the diacritic is placed above instead of below on tall descenders (e.g. ŋ̊) */
     aboveNote?: boolean;
+    /** True when this combining mark requires a vector placeholder circle instead of U+25CC */
+    usesPlaceholder?: boolean;
 }
 
 export interface IPASuprasegmental {
@@ -148,6 +150,8 @@ export interface IPASuprasegmental {
     codePoints: string;
     labelKey: string;
     example: string;
+    /** True when this combining mark requires a vector placeholder circle instead of U+25CC */
+    usesPlaceholder?: boolean;
 }
 
 export interface IPATone {
@@ -382,10 +386,10 @@ export const OTHER_SYMBOLS: IPAOtherSymbol[] = [
     { id: "o_ʜ", category: "other", symbol: "ʜ", codePoints: cp("ʜ"), labelKey: "other_ʜ", voicing: "voiceless", placeGroup: "epiglottal", mannerGroup: "fricative" },
     { id: "o_ʢ", category: "other", symbol: "ʢ", codePoints: cp("ʢ"), labelKey: "other_ʢ", voicing: "voiced", placeGroup: "epiglottal", mannerGroup: "fricative" },
     { id: "o_ʡ", category: "other", symbol: "ʡ", codePoints: cp("ʡ"), labelKey: "other_ʡ", voicing: "voiceless", placeGroup: "epiglottal", mannerGroup: "plosive" },
-    { id: "o_ɕ", category: "other", symbol: "ɕ", codePoints: cp("ɕ"), labelKey: "other_ɕ", voicing: "voiceless", placeGroup: "postalveolar", mannerGroup: "fricative" },
-    { id: "o_ʑ", category: "other", symbol: "ʑ", codePoints: cp("ʑ"), labelKey: "other_ʑ", voicing: "voiced", placeGroup: "postalveolar", mannerGroup: "fricative" },
-    { id: "o_ɺ", category: "other", symbol: "ɺ", codePoints: cp("ɺ"), labelKey: "other_ɺ", voicing: "voiced", placeGroup: "alveolar_lateral", mannerGroup: "lateral_flap" },
-    { id: "o_ɧ", category: "other", symbol: "ɧ", codePoints: cp("ɧ"), labelKey: "other_ɧ", voicing: "voiceless", placeGroup: "simultaneous", mannerGroup: "simultaneous" },
+    { id: "o_ɕ", category: "other", symbol: "ɕ", codePoints: cp("ɕ"), labelKey: "other_ɕ", voicing: "voiceless", placeGroup: "alveolopalatal", mannerGroup: "fricative" },
+    { id: "o_ʑ", category: "other", symbol: "ʑ", codePoints: cp("ʑ"), labelKey: "other_ʑ", voicing: "voiced", placeGroup: "alveolopalatal", mannerGroup: "fricative" },
+    { id: "o_ɺ", category: "other", symbol: "ɺ", codePoints: cp("ɺ"), labelKey: "other_ɺ", voicing: "voiced", placeGroup: "alveolar", mannerGroup: "lateral_flap" },
+    { id: "o_ɧ", category: "other", symbol: "ɧ", codePoints: cp("ɧ"), labelKey: "other_ɧ", voicing: "voiceless", placeGroup: "simultaneous", mannerGroup: "fricative" },
 ];
 
 export const AFFRICATE_LIGATURE_EXAMPLES = [
@@ -425,7 +429,7 @@ export const VOWELS: IPAVowel[] = [
     { id: "v_o", category: "vowel", symbol: "o", codePoints: cp("o"), height: "close_mid", backness: "back", rounding: "rounded", x: 450, y: 128, pairSide: "right" },
 
     // Media (y = 170)
-    { id: "v_ə", category: "vowel", symbol: "ə", codePoints: cp("ə"), height: "mid", backness: "central", rounding: "unrounded", x: 312, y: 170, pairSide: "single" },
+    { id: "v_ə", category: "vowel", symbol: "ə", codePoints: cp("ə"), height: "mid", backness: "central", rounding: "unrounded", x: 300, y: 170, pairSide: "single" },
 
     // Semiabiertas (y = 212)
     { id: "v_ɛ", category: "vowel", symbol: "ɛ", codePoints: cp("ɛ"), height: "open_mid", backness: "front", rounding: "unrounded", x: 173, y: 212, pairSide: "left" },
@@ -437,7 +441,7 @@ export const VOWELS: IPAVowel[] = [
 
     // Casi abiertas (y = 254)
     { id: "v_æ", category: "vowel", symbol: "æ", codePoints: cp("æ"), height: "near_open", backness: "front", rounding: "unrounded", x: 197, y: 254, pairSide: "single" },
-    { id: "v_ɐ", category: "vowel", symbol: "ɐ", codePoints: cp("ɐ"), height: "near_open", backness: "central", rounding: "unrounded", x: 326, y: 254, pairSide: "single" },
+    { id: "v_ɐ", category: "vowel", symbol: "ɐ", codePoints: cp("ɐ"), height: "near_open", backness: "central", rounding: "unrounded", x: 324, y: 254, pairSide: "single" },
 
     // Abiertas (y = 296)
     { id: "v_a", category: "vowel", symbol: "a", codePoints: cp("a"), height: "open", backness: "front", rounding: "unrounded", x: 220, y: 296, pairSide: "left" },
@@ -449,41 +453,41 @@ export const VOWELS: IPAVowel[] = [
 /** 5. DIACRÍTICOS — Exact 31 diacritics from the 2020 Spanish IPA PDF */
 export const DIACRITICS: IPADiacritic[] = [
     // Column 1 (12)
-    { id: "d_voiceless", category: "diacritic", display: "◌̥", mark: "\u0325", codePoints: "U+0325", labelKey: "d_voiceless", example: "n̥ d̥", group: "phonation", builderBase: "n", builderResult: "n\u0325", aboveNote: true },
-    { id: "d_voiced", category: "diacritic", display: "◌̬", mark: "\u032C", codePoints: "U+032C", labelKey: "d_voiced", example: "s̬ t̬", group: "phonation", builderBase: "s", builderResult: "s\u032C" },
+    { id: "d_voiceless", category: "diacritic", display: "\u0325", mark: "\u0325", codePoints: "U+0325", labelKey: "d_voiceless", example: "n̥ d̥", group: "phonation", builderBase: "n", builderResult: "n\u0325", aboveNote: true, usesPlaceholder: true },
+    { id: "d_voiced", category: "diacritic", display: "\u032C", mark: "\u032C", codePoints: "U+032C", labelKey: "d_voiced", example: "s̬ t̬", group: "phonation", builderBase: "s", builderResult: "s\u032C", usesPlaceholder: true },
     { id: "d_aspirated", category: "diacritic", display: "ʰ", mark: "\u02B0", codePoints: "U+02B0", labelKey: "d_aspirated", example: "tʰ dʰ", group: "release", builderBase: "t", builderResult: "t\u02B0" },
-    { id: "d_more_rounded", category: "diacritic", display: "◌̹", mark: "\u0339", codePoints: "U+0339", labelKey: "d_more_rounded", example: "ɔ̹", group: "articulation", builderBase: "ɔ", builderResult: "ɔ\u0339" },
-    { id: "d_less_rounded", category: "diacritic", display: "◌̜", mark: "\u031C", codePoints: "U+031C", labelKey: "d_less_rounded", example: "ɔ̜", group: "articulation", builderBase: "ɔ", builderResult: "ɔ\u031C" },
-    { id: "d_advanced", category: "diacritic", display: "◌̟", mark: "\u031F", codePoints: "U+031F", labelKey: "d_advanced", example: "u̟", group: "articulation", builderBase: "u", builderResult: "u\u031F" },
-    { id: "d_retracted", category: "diacritic", display: "◌̠", mark: "\u0320", codePoints: "U+0320", labelKey: "d_retracted", example: "e̠", group: "articulation", builderBase: "e", builderResult: "e\u0320" },
-    { id: "d_centralized", category: "diacritic", display: "◌̈", mark: "\u0308", codePoints: "U+0308", labelKey: "d_centralized", example: "ë", group: "articulation", builderBase: "e", builderResult: "e\u0308" },
-    { id: "d_mid_centralized", category: "diacritic", display: "◌̽", mark: "\u033D", codePoints: "U+033D", labelKey: "d_mid_centralized", example: "e̽", group: "articulation", builderBase: "e", builderResult: "e\u033D" },
-    { id: "d_syllabic", category: "diacritic", display: "◌̩", mark: "\u0329", codePoints: "U+0329", labelKey: "d_syllabic", example: "n̩", group: "syllabicity", builderBase: "n", builderResult: "n\u0329" },
-    { id: "d_non_syllabic", category: "diacritic", display: "◌̯", mark: "\u032F", codePoints: "U+032F", labelKey: "d_non_syllabic", example: "e̯", group: "syllabicity", builderBase: "e", builderResult: "e\u032F" },
+    { id: "d_more_rounded", category: "diacritic", display: "\u0339", mark: "\u0339", codePoints: "U+0339", labelKey: "d_more_rounded", example: "ɔ̹", group: "articulation", builderBase: "ɔ", builderResult: "ɔ\u0339", usesPlaceholder: true },
+    { id: "d_less_rounded", category: "diacritic", display: "\u031C", mark: "\u031C", codePoints: "U+031C", labelKey: "d_less_rounded", example: "ɔ̜", group: "articulation", builderBase: "ɔ", builderResult: "ɔ\u031C", usesPlaceholder: true },
+    { id: "d_advanced", category: "diacritic", display: "\u031F", mark: "\u031F", codePoints: "U+031F", labelKey: "d_advanced", example: "u̟", group: "articulation", builderBase: "u", builderResult: "u\u031F", usesPlaceholder: true },
+    { id: "d_retracted", category: "diacritic", display: "\u0320", mark: "\u0320", codePoints: "U+0320", labelKey: "d_retracted", example: "e̠", group: "articulation", builderBase: "e", builderResult: "e\u0320", usesPlaceholder: true },
+    { id: "d_centralized", category: "diacritic", display: "\u0308", mark: "\u0308", codePoints: "U+0308", labelKey: "d_centralized", example: "ë", group: "articulation", builderBase: "e", builderResult: "e\u0308", usesPlaceholder: true },
+    { id: "d_mid_centralized", category: "diacritic", display: "\u033D", mark: "\u033D", codePoints: "U+033D", labelKey: "d_mid_centralized", example: "e̽", group: "articulation", builderBase: "e", builderResult: "e\u033D", usesPlaceholder: true },
+    { id: "d_syllabic", category: "diacritic", display: "\u0329", mark: "\u0329", codePoints: "U+0329", labelKey: "d_syllabic", example: "n̩", group: "syllabicity", builderBase: "n", builderResult: "n\u0329", usesPlaceholder: true },
+    { id: "d_non_syllabic", category: "diacritic", display: "\u032F", mark: "\u032F", codePoints: "U+032F", labelKey: "d_non_syllabic", example: "e̯", group: "syllabicity", builderBase: "e", builderResult: "e\u032F", usesPlaceholder: true },
     { id: "d_rhoticity", category: "diacritic", display: "˞", mark: "\u02DE", codePoints: "U+02DE", labelKey: "d_rhoticity", example: "ɚ a˞", group: "articulation", builderBase: "a", builderResult: "a\u02DE" },
 
     // Column 2 (12)
-    { id: "d_breathy", category: "diacritic", display: "◌̤", mark: "\u0324", codePoints: "U+0324", labelKey: "d_breathy", example: "b̤ a̤", group: "phonation", builderBase: "b", builderResult: "b\u0324" },
-    { id: "d_creaky", category: "diacritic", display: "◌̰", mark: "\u0330", codePoints: "U+0330", labelKey: "d_creaky", example: "b̰ a̰", group: "phonation", builderBase: "b", builderResult: "b\u0330" },
-    { id: "d_linguolabial", category: "diacritic", display: "◌̼", mark: "\u033C", codePoints: "U+033C", labelKey: "d_linguolabial", example: "t̼ d̼", group: "articulation", builderBase: "t", builderResult: "t\u033C" },
+    { id: "d_breathy", category: "diacritic", display: "\u0324", mark: "\u0324", codePoints: "U+0324", labelKey: "d_breathy", example: "b̤ a̤", group: "phonation", builderBase: "b", builderResult: "b\u0324", usesPlaceholder: true },
+    { id: "d_creaky", category: "diacritic", display: "\u0330", mark: "\u0330", codePoints: "U+0330", labelKey: "d_creaky", example: "b̰ a̰", group: "phonation", builderBase: "b", builderResult: "b\u0330", usesPlaceholder: true },
+    { id: "d_linguolabial", category: "diacritic", display: "\u033C", mark: "\u033C", codePoints: "U+033C", labelKey: "d_linguolabial", example: "t̼ d̼", group: "articulation", builderBase: "t", builderResult: "t\u033C", usesPlaceholder: true },
     { id: "d_labialized", category: "diacritic", display: "ʷ", mark: "\u02B7", codePoints: "U+02B7", labelKey: "d_labialized", example: "tʷ dʷ", group: "coarticulation", builderBase: "t", builderResult: "t\u02B7" },
     { id: "d_palatalized", category: "diacritic", display: "ʲ", mark: "\u02B2", codePoints: "U+02B2", labelKey: "d_palatalized", example: "tʲ dʲ", group: "coarticulation", builderBase: "t", builderResult: "t\u02B2" },
     { id: "d_velarized", category: "diacritic", display: "ˠ", mark: "\u02E0", codePoints: "U+02E0", labelKey: "d_velarized", example: "tˠ dˠ", group: "coarticulation", builderBase: "t", builderResult: "t\u02E0" },
     { id: "d_pharyngealized", category: "diacritic", display: "ˤ", mark: "\u02E4", codePoints: "U+02E4", labelKey: "d_pharyngealized", example: "tˤ dˤ", group: "coarticulation", builderBase: "t", builderResult: "t\u02E4" },
-    { id: "d_velar_or_phar", category: "diacritic", display: "◌̴", mark: "\u0334", codePoints: "U+0334", labelKey: "d_velar_or_phar", example: "ɫ", group: "coarticulation", builderBase: "l", builderResult: "l\u0334" },
-    { id: "d_raised", category: "diacritic", display: "◌̝", mark: "\u031D", codePoints: "U+031D", labelKey: "d_raised", example: "e̝ (ɹ̝)", group: "articulation", builderBase: "e", builderResult: "e\u031D", noteKey: "note_raised" },
-    { id: "d_lowered", category: "diacritic", display: "◌̞", mark: "\u031E", codePoints: "U+031E", labelKey: "d_lowered", example: "e̞ (β̞)", group: "articulation", builderBase: "e", builderResult: "e\u031E", noteKey: "note_lowered" },
-    { id: "d_atr", category: "diacritic", display: "◌̘", mark: "\u0318", codePoints: "U+0318", labelKey: "d_atr", example: "e̘", group: "articulation", builderBase: "e", builderResult: "e\u0318" },
-    { id: "d_rtr", category: "diacritic", display: "◌̙", mark: "\u0319", codePoints: "U+0319", labelKey: "d_rtr", example: "e̙", group: "articulation", builderBase: "e", builderResult: "e\u0319" },
+    { id: "d_velar_or_phar", category: "diacritic", display: "\u0334", mark: "\u0334", codePoints: "U+0334", labelKey: "d_velar_or_phar", example: "ɫ", group: "coarticulation", builderBase: "l", builderResult: "l\u0334", usesPlaceholder: true },
+    { id: "d_raised", category: "diacritic", display: "\u031D", mark: "\u031D", codePoints: "U+031D", labelKey: "d_raised", example: "e̝ (ɹ̝)", group: "articulation", builderBase: "e", builderResult: "e\u031D", noteKey: "note_raised", usesPlaceholder: true },
+    { id: "d_lowered", category: "diacritic", display: "\u031E", mark: "\u031E", codePoints: "U+031E", labelKey: "d_lowered", example: "e̞ (β̞)", group: "articulation", builderBase: "e", builderResult: "e\u031E", noteKey: "note_lowered", usesPlaceholder: true },
+    { id: "d_atr", category: "diacritic", display: "\u0318", mark: "\u0318", codePoints: "U+0318", labelKey: "d_atr", example: "e̘", group: "articulation", builderBase: "e", builderResult: "e\u0318", usesPlaceholder: true },
+    { id: "d_rtr", category: "diacritic", display: "\u0319", mark: "\u0319", codePoints: "U+0319", labelKey: "d_rtr", example: "e̙", group: "articulation", builderBase: "e", builderResult: "e\u0319", usesPlaceholder: true },
 
     // Column 3 (7)
-    { id: "d_dental", category: "diacritic", display: "◌̪", mark: "\u032A", codePoints: "U+032A", labelKey: "d_dental", example: "t̪ d̪", group: "articulation", builderBase: "t", builderResult: "t\u032A" },
-    { id: "d_apical", category: "diacritic", display: "◌̺", mark: "\u033A", codePoints: "U+033A", labelKey: "d_apical", example: "t̺ d̺", group: "articulation", builderBase: "t", builderResult: "t\u033A" },
-    { id: "d_laminal", category: "diacritic", display: "◌̻", mark: "\u033B", codePoints: "U+033B", labelKey: "d_laminal", example: "t̻ d̻", group: "articulation", builderBase: "t", builderResult: "t\u033B" },
-    { id: "d_nasalized", category: "diacritic", display: "◌̃", mark: "\u0303", codePoints: "U+0303", labelKey: "d_nasalized", example: "ẽ", group: "coarticulation", builderBase: "e", builderResult: "e\u0303" },
+    { id: "d_dental", category: "diacritic", display: "\u032A", mark: "\u032A", codePoints: "U+032A", labelKey: "d_dental", example: "t̪ d̪", group: "articulation", builderBase: "t", builderResult: "t\u032A", usesPlaceholder: true },
+    { id: "d_apical", category: "diacritic", display: "\u033A", mark: "\u033A", codePoints: "U+033A", labelKey: "d_apical", example: "t̺ d̺", group: "articulation", builderBase: "t", builderResult: "t\u033A", usesPlaceholder: true },
+    { id: "d_laminal", category: "diacritic", display: "\u033B", mark: "\u033B", codePoints: "U+033B", labelKey: "d_laminal", example: "t̻ d̻", group: "articulation", builderBase: "t", builderResult: "t\u033B", usesPlaceholder: true },
+    { id: "d_nasalized", category: "diacritic", display: "\u0303", mark: "\u0303", codePoints: "U+0303", labelKey: "d_nasalized", example: "ẽ", group: "coarticulation", builderBase: "e", builderResult: "e\u0303", usesPlaceholder: true },
     { id: "d_nasal_release", category: "diacritic", display: "ⁿ", mark: "\u207F", codePoints: "U+207F", labelKey: "d_nasal_release", example: "dⁿ", group: "release", builderBase: "d", builderResult: "d\u207F" },
     { id: "d_lateral_release", category: "diacritic", display: "ˡ", mark: "\u02E1", codePoints: "U+02E1", labelKey: "d_lateral_release", example: "dˡ", group: "release", builderBase: "d", builderResult: "d\u02E1" },
-    { id: "d_no_audible", category: "diacritic", display: "◌̚", mark: "\u031A", codePoints: "U+031A", labelKey: "d_no_audible", example: "d̚", group: "release", builderBase: "d", builderResult: "d\u031A" },
+    { id: "d_no_audible", category: "diacritic", display: "\u031A", mark: "\u031A", codePoints: "U+031A", labelKey: "d_no_audible", example: "d̚", group: "release", builderBase: "d", builderResult: "d\u031A", usesPlaceholder: true },
 ];
 
 /** 6. SUPRASEGMENTALES — Exact 9 entries from the 2020 Spanish IPA PDF */
@@ -492,7 +496,7 @@ export const SUPRASEGMENTALS: IPASuprasegmental[] = [
     { id: "s_secondary", category: "suprasegmental", display: "ˌ", mark: "\u02CC", codePoints: "U+02CC", labelKey: "s_secondary", example: "ˌfoʊnəˈtɪʃən" },
     { id: "s_long", category: "suprasegmental", display: "ː", mark: "\u02D0", codePoints: "U+02D0", labelKey: "s_long", example: "eː" },
     { id: "s_half_long", category: "suprasegmental", display: "ˑ", mark: "\u02D1", codePoints: "U+02D1", labelKey: "s_half_long", example: "eˑ" },
-    { id: "s_extra_short", category: "suprasegmental", display: "◌̆", mark: "\u0306", codePoints: "U+0306", labelKey: "s_extra_short", example: "ĕ" },
+    { id: "s_extra_short", category: "suprasegmental", display: "\u0306", mark: "\u0306", codePoints: "U+0306", labelKey: "s_extra_short", example: "ĕ", usesPlaceholder: true },
     { id: "s_minor_group", category: "suprasegmental", display: "|", mark: "|", codePoints: "U+007C", labelKey: "s_minor_group", example: "a | b" },
     { id: "s_major_group", category: "suprasegmental", display: "‖", mark: "\u2016", codePoints: "U+2016", labelKey: "s_major_group", example: "a ‖ b" },
     { id: "s_syllable", category: "suprasegmental", display: ".", mark: ".", codePoints: "U+002E", labelKey: "s_syllable", example: "ɹi.ækt" },

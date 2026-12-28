@@ -12,7 +12,6 @@ import {
     SUPRASEGMENTALS,
     TONES,
     VOWELS,
-    getDisplaySymbol,
     type IPACategory,
     type IPAItem,
 } from "@/lib/games/data/ipa";
@@ -26,6 +25,7 @@ import {
 import type { GameLanguage } from "@/components/LanguageProvider";
 import { getIPAFullName, type IPALocaleDict } from "@/lib/games/ipa-i18n";
 import type { IPAToolsDict } from "@/lib/games/ipa-tools-i18n";
+import { IPASymbol } from "./IPASymbol";
 import { ToneContourSvg } from "./ToneContourSvg";
 
 interface IPAKeyboardViewProps {
@@ -79,7 +79,7 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
     };
 
     const handleInsertItem = (item: IPAItem) => {
-        if (item.category === "diacritic") {
+        if (item.category === "diacritic" || (item.category === "suprasegmental" && item.usesPlaceholder)) {
             pushText(applyMarkToLastCluster(text, item.mark));
             return;
         }
@@ -262,7 +262,6 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
             >
                 <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
                     {visibleItems.map((item) => {
-                        const display = getDisplaySymbol(item);
                         const fullName = getIPAFullName(item, dict, lang);
                         return (
                             <button
@@ -278,8 +277,8 @@ export function IPAKeyboardView({ dict, toolsDict, lang, onCopy }: IPAKeyboardVi
                                 }}
                                 className="flex flex-col items-center justify-center min-h-[48px] rounded-xl border p-1.5 cursor-pointer transition-all hover:scale-105 hover:opacity-90 active:scale-95"
                             >
-                                <span className="font-ipa text-xl sm:text-2xl leading-none font-medium">
-                                    {display}
+                                <span className="font-ipa text-xl sm:text-2xl leading-none font-medium inline-flex items-center justify-center">
+                                    <IPASymbol item={item} />
                                 </span>
                                 {item.category === "tone" && (
                                     <ToneContourSvg tone={item} size={14} className="opacity-70 mt-0.5" />

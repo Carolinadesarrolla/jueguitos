@@ -5,11 +5,12 @@ import { Copy, Play } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { GameModal } from "@/components/game/GameModal";
 import type { GameLanguage } from "@/components/LanguageProvider";
-import { getDisplaySymbol, type IPACategory, type IPAItem } from "@/lib/games/data/ipa";
+import type { IPACategory, IPAItem } from "@/lib/games/data/ipa";
 import { getArticulatoryNote, getSymbolExamples } from "@/lib/games/data/ipa-notes";
 import { computeItemMastery } from "@/lib/games/adaptive";
 import { getIPAFullName, type IPALocaleDict } from "@/lib/games/ipa-i18n";
 import { IPA_TOOLS_I18N } from "@/lib/games/ipa-tools-i18n";
+import { IPASymbol } from "./IPASymbol";
 import { ToneContourSvg } from "./ToneContourSvg";
 
 interface IPASymbolModalProps {
@@ -34,7 +35,6 @@ export function IPASymbolModal({
     const { activeStyle } = useGameConfig();
     if (!item) return null;
 
-    const displaySym = getDisplaySymbol(item);
     const fullName = getIPAFullName(item, dict, lang);
     const toolsDict = IPA_TOOLS_I18N[lang] || IPA_TOOLS_I18N.es;
     const masteryPct = computeItemMastery(weights[item.id]);
@@ -110,8 +110,8 @@ export function IPASymbolModal({
                     className="flex items-center justify-center gap-4 w-full rounded-2xl border py-4 px-4"
                     style={{ borderColor: activeStyle.border, backgroundColor: activeStyle.surfaceMuted }}
                 >
-                    <span className="font-ipa text-5xl font-medium leading-none">
-                        {displaySym}
+                    <span className="font-ipa text-5xl font-medium leading-none inline-flex items-center justify-center">
+                        <IPASymbol item={item} />
                     </span>
                     {item.category === "tone" && (
                         <ToneContourSvg tone={item} size={42} className="opacity-90" />

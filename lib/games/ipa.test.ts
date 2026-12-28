@@ -231,3 +231,92 @@ test("all 7 portal languages provide complete IPA titles and descriptions", () =
         assert.ok(name.length > 5, `Empty vowel name for ${lang}`);
     }
 });
+
+test("zero dotted-circle U+25CC placeholders remain in IPA data and 24 combining items use SVG placeholder flag", () => {
+    const placeholderIds: string[] = [];
+    for (const item of ALL_IPA_ITEMS) {
+        const fields: string[] = [item.codePoints];
+        if ("symbol" in item) fields.push(item.symbol);
+        if ("display" in item) fields.push(item.display);
+        if ("mark" in item) fields.push(item.mark);
+        if ("example" in item) fields.push(item.example);
+        if ("builderResult" in item) fields.push(item.builderResult);
+        for (const f of fields) {
+            assert.equal(
+                f.includes("\u25CC"),
+                false,
+                `Found raw U+25CC in ${item.id}: ${JSON.stringify(f)}`
+            );
+        }
+        if ((item.category === "diacritic" || item.category === "suprasegmental") && item.usesPlaceholder) {
+            placeholderIds.push(item.id);
+        }
+    }
+    assert.equal(placeholderIds.length, 24);
+    assert.ok(placeholderIds.includes("s_extra_short"));
+    assert.equal(placeholderIds.filter((id) => id.startsWith("d_")).length, 23);
+});
+
+test("other symbols match official 2020 IPA chart classifications across all 7 languages", () => {
+    const byId = new Map(OTHER_SYMBOLS.map((o) => [o.id, o]));
+    assert.equal(byId.get("o_ɕ")?.placeGroup, "alveolopalatal");
+    assert.equal(byId.get("o_ɕ")?.mannerGroup, "fricative");
+    assert.equal(byId.get("o_ɕ")?.voicing, "voiceless");
+    assert.equal(byId.get("o_ʑ")?.placeGroup, "alveolopalatal");
+    assert.equal(byId.get("o_ʑ")?.mannerGroup, "fricative");
+    assert.equal(byId.get("o_ʑ")?.voicing, "voiced");
+    assert.equal(byId.get("o_ɺ")?.placeGroup, "alveolar");
+    assert.equal(byId.get("o_ɺ")?.mannerGroup, "lateral_flap");
+    assert.equal(byId.get("o_ɺ")?.voicing, "voiced");
+    assert.equal(byId.get("o_ɧ")?.placeGroup, "simultaneous");
+    assert.equal(byId.get("o_ɧ")?.mannerGroup, "fricative");
+    assert.equal(byId.get("o_ɧ")?.voicing, "voiceless");
+
+    const langs = ["es", "de", "pl", "ru", "pt", "en", "uk"] as const;
+    for (const lang of langs) {
+        const dict = IPA_I18N[lang];
+        for (const o of OTHER_SYMBOLS) {
+            assert.ok(dict.otherPlaces[o.placeGroup], `Missing otherPlaces.${o.placeGroup} in ${lang}`);
+            assert.ok(dict.otherManners[o.mannerGroup], `Missing otherManners.${o.mannerGroup} in ${lang}`);
+            assert.ok(dict.otherNames[o.labelKey], `Missing otherNames.${o.labelKey} in ${lang}`);
+        }
+    }
+});
+
+test("every segmental IPA symbol codePoint matches its Unicode scalar values and all 165 items resolve full names in all 7 languages", () => {
+    const formatCp = (s: string) =>
+        Array.from(s)
+            .map((ch) => `U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}`)
+            .join(" ");
+
+    for (const item of ALL_IPA_ITEMS) {
+        if ("symbol" in item) {
+            assert.equal(item.codePoints, formatCp(item.symbol), `CodePoint mismatch for ${item.id}`);
+        }
+    }
+
+    // Central vowels sit on trapezoid center axis (265,44) -> (335,296)
+    for (const v of VOWELS.filter((x) => x.backness === "central")) {
+        const expectedX = 265 + ((v.y - 44) / 252) * 70;
+        assert.ok(
+            Math.abs(v.x - expectedX) <= 1,
+            `Central vowel ${v.symbol} x=${v.x} deviates from axis ${expectedX.toFixed(2)}`
+        );
+    }
+
+    const langs = ["es", "de", "pl", "ru", "pt", "en", "uk"] as const;
+    for (const lang of langs) {
+        const dict = IPA_I18N[lang];
+        for (const item of ALL_IPA_ITEMS) {
+            const full = getIPAFullName(item, dict, lang);
+            assert.ok(full && full.trim().length > 2, `Missing/short full name for ${item.id} in ${lang}`);
+            assert.equal(full.includes("undefined"), false, `Undefined in full name for ${item.id} in ${lang}: ${full}`);
+        }
+        // Vowel prefix must be localized rather than empty/missing
+        assert.notEqual(
+            getIPAFullName(VOWELS[0], dict, lang),
+            `${dict.heights[VOWELS[0].height]} ${dict.backness[VOWELS[0].backness]} ${dict.rounding[VOWELS[0].rounding]}`
+        );
+    }
+});
+

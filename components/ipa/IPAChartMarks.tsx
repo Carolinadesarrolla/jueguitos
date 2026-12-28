@@ -11,6 +11,7 @@ import {
     type IPATone,
 } from "@/lib/games/data/ipa";
 import type { IPALocaleDict } from "@/lib/games/ipa-i18n";
+import { IPASymbol } from "./IPASymbol";
 import { ToneContourSvg } from "./ToneContourSvg";
 
 interface IPAChartMarksProps {
@@ -57,8 +58,8 @@ export function IPAChartMarks({ dict, onSelect, matchedIds }: IPAChartMarksProps
                                     }`}
                                 >
                                     <div className="flex items-center gap-2.5 min-w-0">
-                                        <span className="font-ipa text-xl w-7 text-center shrink-0">
-                                            {d.display}
+                                        <span className="font-ipa text-xl w-8 h-7 inline-flex items-center justify-center shrink-0">
+                                            <IPASymbol item={d} />
                                         </span>
                                         <span className="text-xs font-semibold leading-snug">
                                             {name}
@@ -112,8 +113,8 @@ export function IPAChartMarks({ dict, onSelect, matchedIds }: IPAChartMarksProps
                                     }`}
                                 >
                                     <div className="flex items-center gap-2.5 min-w-0">
-                                        <span className="font-ipa text-xl w-7 text-center shrink-0">
-                                            {s.display}
+                                        <span className="font-ipa text-xl w-8 h-7 inline-flex items-center justify-center shrink-0">
+                                            <IPASymbol item={s} />
                                         </span>
                                         <span className="text-xs font-semibold leading-snug">
                                             {name}

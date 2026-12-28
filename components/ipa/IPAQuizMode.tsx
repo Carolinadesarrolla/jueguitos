@@ -5,7 +5,6 @@ import { ChevronRight, Check, X, Flame } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { SegmentedControl } from "@/components/game/SegmentedControl";
 import {
-    getDisplaySymbol,
     type IPACategory,
     type IPAItem,
 } from "@/lib/games/data/ipa";
@@ -17,6 +16,7 @@ import {
 import { pickWeightedItem } from "@/lib/games/adaptive";
 import type { GameLanguage } from "@/components/LanguageProvider";
 import { getIPAFullName, type IPALocaleDict } from "@/lib/games/ipa-i18n";
+import { IPASymbol } from "./IPASymbol";
 import { ToneContourSvg } from "./ToneContourSvg";
 
 type Direction = "sym-to-name" | "name-to-sym" | "mixed";
@@ -115,13 +115,6 @@ export function IPAQuizMode({
         { value: "mixed", label: dict.ui.dirMixed },
     ];
 
-    const rawSym = getDisplaySymbol(target);
-    const isSegmental =
-        target.category === "pulmonic" ||
-        target.category === "non_pulmonic" ||
-        target.category === "vowel" ||
-        target.category === "other";
-    const promptSymbol = showBrackets && isSegmental ? `[${rawSym}]` : rawSym;
     const targetName = getIPAFullName(target, dict, lang);
     const wasCorrect = answered && selectedId === target.id;
 
@@ -186,8 +179,8 @@ export function IPAQuizMode({
 
                 {activeDir === "sym-to-name" ? (
                     <div className="flex items-center justify-center gap-4">
-                        <span className="font-ipa text-6xl sm:text-7xl font-medium leading-none">
-                            {promptSymbol}
+                        <span className="font-ipa text-6xl sm:text-7xl font-medium leading-none inline-flex items-center justify-center">
+                            <IPASymbol item={target} brackets={showBrackets} />
                         </span>
                         {target.category === "tone" && (
                             <ToneContourSvg tone={target} size={46} className="opacity-85" />
@@ -252,14 +245,6 @@ export function IPAQuizMode({
                         }
                     }
 
-                    const optRaw = getDisplaySymbol(opt);
-                    const optLabel =
-                        activeDir === "sym-to-name"
-                            ? getIPAFullName(opt, dict, lang)
-                            : showBrackets && isSegmental
-                                ? `[${optRaw}]`
-                                : optRaw;
-
                     return (
                         <button
                             key={opt.id}
@@ -272,14 +257,16 @@ export function IPAQuizMode({
                             }`}
                         >
                             {activeDir === "name-to-sym" ? (
-                                <span className="flex items-center gap-3 font-ipa text-3xl font-medium">
-                                    <span>{optLabel}</span>
+                                <span className="inline-flex items-center gap-3 font-ipa text-3xl font-medium">
+                                    <IPASymbol item={opt} brackets={showBrackets} />
                                     {opt.category === "tone" && (
                                         <ToneContourSvg tone={opt} size={28} />
                                     )}
                                 </span>
                             ) : (
-                                <span className="text-sm font-semibold leading-snug">{optLabel}</span>
+                                <span className="text-sm font-semibold leading-snug">
+                                    {getIPAFullName(opt, dict, lang)}
+                                </span>
                             )}
                             {answered && isRight && <Check className="h-4 w-4 shrink-0" />}
                             {answered && isPicked && !isRight && <X className="h-4 w-4 shrink-0" />}
