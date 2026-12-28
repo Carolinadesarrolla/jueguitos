@@ -1,103 +1,101 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Share2, Check, Eye, RotateCcw } from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import {
+    Layers,
+    Sparkles,
+    Crosshair,
+    Sliders,
+    Table2,
+    Search,
+    X,
+    Share2,
+    Brackets,
+    BarChart2,
+} from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
 import { GameShell, GameMenuItem } from "@/components/game/GameShell";
 import { GameModal } from "@/components/game/GameModal";
-import { StatTile, DistributionBar, ResetConfirmButton } from "@/components/game/StatsWidgets";
+import { SegmentedControl } from "@/components/game/SegmentedControl";
 import { ToastState } from "@/components/game/Toast";
 import { runConfetti } from "@/lib/confetti";
 import { copyToClipboard } from "@/lib/clipboard";
-import fonoDatabaseRaw from "./fonos.json";
-import attributesDataRaw from "./attributes.json";
+import {
+    ALL_IPA_ITEMS,
+    getDisplaySymbol,
+    type IPACategory,
+    type IPAItem,
+} from "@/lib/games/data/ipa";
+import {
+    MAX_CLASSIFIER_ATTEMPTS,
+    aggregateIPAStats,
+    createDefaultIPAStats,
+    migrateIPAStats,
+    recordIPAModeResult,
+    resetIPAStatsScope,
+    type ClassifierCategory,
+    type IPAStats,
+    type PlayableIPAMode,
+    type QuizScope,
+} from "@/lib/games/ipa";
+import { computeMasteryPercent, updateWeight } from "@/lib/games/adaptive";
+import { IPA_I18N, getIPAFullName } from "@/lib/games/ipa-i18n";
+import { IPAClassifierMode } from "@/components/ipa/IPAClassifierMode";
+import { IPAQuizMode } from "@/components/ipa/IPAQuizMode";
+import { IPABuilderMode } from "@/components/ipa/IPABuilderMode";
+import { IPADiacriticsMode } from "@/components/ipa/IPADiacriticsMode";
+import { IPAChartPulmonic } from "@/components/ipa/IPAChartPulmonic";
+import { IPAVowelTrapezoid } from "@/components/ipa/IPAVowelTrapezoid";
+import { IPAChartNonPulmonic } from "@/components/ipa/IPAChartNonPulmonic";
+import { IPAChartMarks } from "@/components/ipa/IPAChartMarks";
+import { IPASymbolModal } from "@/components/ipa/IPASymbolModal";
+import { IPAStatsModal, type StatsScope } from "@/components/ipa/IPAStatsModal";
 
-interface Consonante {
-    fono: string;
-    tipo: "Consonante";
-    mecanismo_corriente_aire: string;
-    estado_glotis_fonacion: string;
-    accion_velo_paladar: string;
-    punto_articulacion: string;
-    modo_articulacion: string;
-}
+type ActiveMode = "classifier" | "quiz" | "builder" | "diacritics" | "chart";
 
-interface Vocal {
-    fono: string;
-    tipo: "Vocal";
-    mecanismo_corriente_aire: string;
-    modo_articulacion_abertura: string;
-    punto_articulacion_localizacion: string;
-    accion_labios_redondeamiento: string;
-    accion_velo_paladar_nasalizacion: string;
-    estado_cuerdas_vocales_fonacion: string;
-}
+const STORAGE_KEY = "practicas-afi-stats-v1";
+const BRACKETS_KEY = "practicas-afi-brackets";
+const HARD_MODES_KEY = "practicas-afi-hard-v1";
 
-interface FonoDatabase {
-    consonantes: Consonante[];
-    vocales: Vocal[];
-}
-
-interface AttributeConfig {
-    label: string;
-    options: { label: string; value: string }[];
-}
-
-interface GameStats {
-    played: number;
-    won: number;
-    currentStreak: number;
-    maxStreak: number;
-    guessesDistribution: number[];
-}
-
-const fonoDatabase = fonoDatabaseRaw as FonoDatabase;
-const CONSONANTE_ATTRIBUTES = attributesDataRaw.consonantes as Record<string, AttributeConfig>;
-const VOCAL_ATTRIBUTES = attributesDataRaw.vocales as Record<string, AttributeConfig>;
-const MAX_ATTEMPTS = 6;
-
-const createDefaultStats = (): GameStats => ({
-    played: 0,
-    won: 0,
-    currentStreak: 0,
-    maxStreak: 0,
-    guessesDistribution: [0, 0, 0, 0, 0, 0],
-});
-
-const CLEAR_SELECTION_LABEL: Record<string, string> = {
-    es: "Limpiar selección",
-    de: "Auswahl löschen",
-    pl: "Wyczyść wybór",
-    ru: "Сбросить выбор",
-    pt: "Limpar seleção",
-    uk: "Очистити вибір",
-    en: "Clear selection",
+const DEFAULT_HARD_MODES: Record<PlayableIPAMode, boolean> = {
+    classifier: false,
+    quiz: false,
+    builder: false,
+    diacritics: false,
 };
 
-export default function CazafonosPage() {
+export default function PracticasAFIClient() {
     const { activeStyle, setActiveGameName } = useGameConfig();
-    const { t: fullTranslations, gameLang } = useLanguage();
-    const t = fullTranslations.cazafonos;
-
-    const playableFonos = useRef<Array<Consonante | Vocal>>([
-        ...fonoDatabase.consonantes.filter((c) => c.fono.replace(/[\[\]\s]/g, "") !== ""),
-        ...fonoDatabase.vocales.filter((v) => v.fono.replace(/[\[\]\s]/g, "") !== ""),
-    ]).current;
+    const { gameLang } = useLanguage();
+    const dict = IPA_I18N[gameLang] || IPA_I18N.es;
 
     const [mounted, setMounted] = useState(false);
-    const [targetFono, setTargetFono] = useState<Consonante | Vocal | null>(null);
-    const [attempts, setAttempts] = useState(0);
-    const [gameStatus, setGameStatus] = useState<"playing" | "won" | "lost">("playing");
-    const [selectedTipo, setSelectedTipo] = useState<"Consonante" | "Vocal" | null>(null);
-    const [selections, setSelections] = useState<Record<string, string>>({});
-    const [validated, setValidated] = useState<Record<string, boolean>>({});
-    const [shakeKey, setShakeKey] = useState<string | null>(null);
+    const [mode, setMode] = useState<ActiveMode>("classifier");
+    const [stats, setStats] = useState<IPAStats>(createDefaultIPAStats);
+    const [hardModes, setHardModes] = useState<Record<PlayableIPAMode, boolean>>(DEFAULT_HARD_MODES);
+    const [showBrackets, setShowBrackets] = useState(true);
+    const [resetSignal, setResetSignal] = useState(0);
 
+    // Quick-jump scopes when user clicks "Practice this section" in Chart Explorer
+    const [classifierInitialScopes, setClassifierInitialScopes] = useState<ClassifierCategory[]>(["pulmonic"]);
+    const [quizInitialScope, setQuizInitialScope] = useState<QuizScope>("all");
+
+    // Explorer search & inspection
+    const [chartSearch, setChartSearch] = useState("");
+    const [inspectedItem, setInspectedItem] = useState<IPAItem | null>(null);
+
+    // Modals & notifications
     const [showHelp, setShowHelp] = useState(false);
     const [showStats, setShowStats] = useState(false);
-    const [showResultModal, setShowResultModal] = useState(false);
-    const [stats, setStats] = useState<GameStats>(createDefaultStats);
+    const [statsScope, setStatsScope] = useState<StatsScope>("global");
+    const [roundModal, setRoundModal] = useState<{
+        won: boolean;
+        attempts: number;
+        maxAttempts: number;
+        target: IPAItem;
+        hard: boolean;
+    } | null>(null);
     const [toast, setToast] = useState<ToastState | null>(null);
 
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -107,161 +105,198 @@ export default function CazafonosPage() {
     const showToast = useCallback((message: string, tone: ToastState["tone"] = "default") => {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
         setToast({ message, tone });
-        toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+        toastTimerRef.current = setTimeout(() => setToast(null), 2400);
     }, []);
 
-    const startNewRound = useCallback(() => {
-        stopConfettiRef.current?.();
-        stopConfettiRef.current = null;
-        if (playableFonos.length === 0) return;
-        setTargetFono(playableFonos[Math.floor(Math.random() * playableFonos.length)]);
-        setAttempts(0);
-        setGameStatus("playing");
-        setSelectedTipo(null);
-        setSelections({});
-        setValidated({});
-        setShowResultModal(false);
-    }, [playableFonos]);
-
     useEffect(() => {
-        setActiveGameName(t.title);
+        setActiveGameName(dict.title);
         return () => setActiveGameName(null);
-    }, [setActiveGameName, t.title]);
+    }, [setActiveGameName, dict.title]);
 
     useEffect(() => {
         try {
-            const raw = localStorage.getItem("cazafonos-stats");
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            if (raw) setStats(JSON.parse(raw));
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw) as unknown;
+                // eslint-disable-next-line react-hooks/set-state-in-effect
+                setStats(migrateIPAStats(parsed));
+            }
+            if (localStorage.getItem(BRACKETS_KEY) === "false") {
+                setShowBrackets(false);
+            }
+            const rawHard = localStorage.getItem(HARD_MODES_KEY);
+            if (rawHard) {
+                const parsedHard = JSON.parse(rawHard) as Partial<Record<PlayableIPAMode, boolean>>;
+                setHardModes({
+                    classifier: Boolean(parsedHard.classifier),
+                    quiz: Boolean(parsedHard.quiz),
+                    builder: Boolean(parsedHard.builder),
+                    diacritics: Boolean(parsedHard.diacritics),
+                });
+            }
         } catch {
-            setStats(createDefaultStats());
+            // ignore corrupted storage
         }
-        startNewRound();
         setMounted(true);
         return () => {
             stopConfettiRef.current?.();
             if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
         };
-    }, [startNewRound]);
+    }, []);
 
-    const updateStats = (status: "won" | "lost", finalAttempts: number) => {
-        const next: GameStats = {
-            ...stats,
-            played: stats.played + 1,
-            won: status === "won" ? stats.won + 1 : stats.won,
-            currentStreak: status === "won" ? stats.currentStreak + 1 : 0,
-            maxStreak: status === "won" ? Math.max(stats.maxStreak, stats.currentStreak + 1) : stats.maxStreak,
-            guessesDistribution: [...stats.guessesDistribution],
-        };
-        if (status === "won" && finalAttempts >= 1 && finalAttempts <= 6) {
-            next.guessesDistribution[finalAttempts - 1] += 1;
-        }
+    const persistStats = useCallback((next: IPAStats) => {
         setStats(next);
         try {
-            localStorage.setItem("cazafonos-stats", JSON.stringify(next));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         } catch {
-            // ignore
+            // ignore quota errors
         }
-    };
+    }, []);
 
-    const handleSelectTipo = (tipo: "Consonante" | "Vocal") => {
-        if (gameStatus !== "playing") return;
-        setSelectedTipo(tipo);
-        const initial: Record<string, string> = {};
-        const attrs = tipo === "Consonante" ? CONSONANTE_ATTRIBUTES : VOCAL_ATTRIBUTES;
-        Object.entries(attrs).forEach(([k, cfg]) => {
-            if (cfg.options.length === 1) initial[k] = cfg.options[0].value;
-        });
-        setSelections(initial);
-        setValidated({});
-    };
-
-    const handleCheck = () => {
-        if (gameStatus !== "playing" || !targetFono || !selectedTipo) return;
-
-        if (selectedTipo !== targetFono.tipo) {
-            const nextAttempts = attempts + 1;
-            setAttempts(nextAttempts);
-            showToast(selectedTipo === "Consonante" ? t.incorrectTypeConsonante : t.incorrectTypeVocal, "danger");
-            if (nextAttempts >= MAX_ATTEMPTS) {
-                setGameStatus("lost");
-                updateStats("lost", nextAttempts);
-                setShowResultModal(true);
+    const toggleHardMode = useCallback((targetMode: PlayableIPAMode) => {
+        setHardModes((prev) => {
+            const next = { ...prev, [targetMode]: !prev[targetMode] };
+            try {
+                localStorage.setItem(HARD_MODES_KEY, JSON.stringify(next));
+            } catch {
+                // ignore
             }
+            return next;
+        });
+        if (targetMode !== "builder") {
+            setResetSignal((n) => n + 1);
+        }
+    }, []);
+
+    const handleRecordModeAnswer = useCallback(
+        (targetMode: PlayableIPAMode, itemId: string, correct: boolean, hard: boolean, attempts = 1) => {
+            setStats((prev) => {
+                const next = recordIPAModeResult(prev, targetMode, itemId, correct, {
+                    hard,
+                    attempts,
+                    weightUpdater: updateWeight,
+                });
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+                } catch {
+                    // ignore
+                }
+                const nextStreak = next.byMode[targetMode].streak;
+                if (correct && (targetMode === "classifier" || (nextStreak > 0 && nextStreak % 10 === 0))) {
+                    stopConfettiRef.current = runConfetti(canvasRef.current);
+                }
+                return next;
+            });
+        },
+        []
+    );
+
+    const handleCopySymbol = async (symbol: string) => {
+        const ok = await copyToClipboard(symbol);
+        showToast(ok ? dict.ui.copied : dict.ui.copyFail, ok ? "success" : "danger");
+    };
+
+    const handleShareStats = async () => {
+        const agg = aggregateIPAStats(stats.byMode);
+        const acc = agg.played > 0 ? Math.round((agg.correct / agg.played) * 100) : 0;
+        const mastery = computeMasteryPercent(ALL_IPA_ITEMS, stats.weights);
+        const text = `${dict.title}\n${dict.ui.played}: ${agg.played} · ${dict.ui.accuracy}: ${acc}%\n${dict.ui.maxStreak}: ${agg.maxStreak} · ${dict.ui.mastery}: ${mastery}%`;
+        const ok = await copyToClipboard(text);
+        showToast(ok ? dict.ui.copied : dict.ui.copyFail, ok ? "success" : "danger");
+    };
+
+    const handleResetStatsScope = (scope: StatsScope) => {
+        persistStats(resetIPAStatsScope(stats, scope));
+        showToast(dict.ui.resetStats, "default");
+    };
+
+    const handleOpenStats = () => {
+        setStatsScope(mode === "chart" ? "global" : mode);
+        setShowStats(true);
+    };
+
+    const handlePracticeFromChart = (cat: IPACategory) => {
+        if (cat === "diacritic" || cat === "suprasegmental" || cat === "tone") {
+            setMode("diacritics");
+            setResetSignal((n) => n + 1);
             return;
         }
-
-        const attrs = selectedTipo === "Consonante" ? CONSONANTE_ATTRIBUTES : VOCAL_ATTRIBUTES;
-        const keys = Object.keys(attrs);
-        const missing = keys.find((k) => !selections[k]);
-        if (missing) {
-            showToast(t.selectRequired, "warning");
-            setShakeKey(missing);
-            setTimeout(() => setShakeKey(null), 400);
+        if (cat === "pulmonic" || cat === "non_pulmonic" || cat === "vowel" || cat === "other") {
+            setQuizInitialScope(cat);
+            setClassifierInitialScopes([cat]);
+            setMode("quiz");
+            setResetSignal((n) => n + 1);
             return;
         }
+        setQuizInitialScope("all");
+        setMode("quiz");
+        setResetSignal((n) => n + 1);
+    };
 
-        const targetRec = targetFono as unknown as Record<string, string>;
-        const nextVal: Record<string, boolean> = { ...validated };
-        let allCorrect = true;
-        keys.forEach((k) => {
-            const ok = selections[k] === targetRec[k];
-            nextVal[k] = ok;
-            if (!ok) allCorrect = false;
+    const toggleBrackets = () => {
+        setShowBrackets((prev) => {
+            const next = !prev;
+            try {
+                localStorage.setItem(BRACKETS_KEY, String(next));
+            } catch {
+                // ignore
+            }
+            return next;
         });
-        setValidated(nextVal);
+    };
 
-        const nextAttempts = attempts + 1;
-        setAttempts(nextAttempts);
-        if (allCorrect) {
-            setGameStatus("won");
-            updateStats("won", nextAttempts);
-            stopConfettiRef.current = runConfetti(canvasRef.current);
-            setTimeout(() => setShowResultModal(true), 450);
-        } else if (nextAttempts >= MAX_ATTEMPTS) {
-            setGameStatus("lost");
-            updateStats("lost", nextAttempts);
-            setTimeout(() => setShowResultModal(true), 450);
+    const matchedChartIds = useMemo(() => {
+        const q = chartSearch.trim().toLowerCase();
+        if (!q) return undefined;
+        const set = new Set<string>();
+        for (const item of ALL_IPA_ITEMS) {
+            const sym = getDisplaySymbol(item).toLowerCase();
+            const name = getIPAFullName(item, dict, gameLang).toLowerCase();
+            const cp = item.codePoints.toLowerCase();
+            const catName = dict.categories[item.category].toLowerCase();
+            const ex =
+                item.category === "diacritic" || item.category === "suprasegmental"
+                    ? item.example.toLowerCase()
+                    : "";
+            if (sym.includes(q) || name.includes(q) || cp.includes(q) || catName.includes(q) || ex.includes(q)) {
+                set.add(item.id);
+            }
         }
-    };
+        return set;
+    }, [chartSearch, dict, gameLang]);
 
-    const handleReveal = () => {
-        if (gameStatus !== "playing" || !targetFono) return;
-        const attrs = targetFono.tipo === "Consonante" ? CONSONANTE_ATTRIBUTES : VOCAL_ATTRIBUTES;
-        const targetRec = targetFono as unknown as Record<string, string>;
-        const nextSel: Record<string, string> = {};
-        const nextVal: Record<string, boolean> = {};
-        Object.keys(attrs).forEach((k) => {
-            nextSel[k] = targetRec[k];
-            nextVal[k] = true;
-        });
-        setSelectedTipo(targetFono.tipo);
-        setSelections(nextSel);
-        setValidated(nextVal);
-        setGameStatus("lost");
-        updateStats("lost", attempts + 1);
-        setShowResultModal(true);
-    };
+    const totalMastery = useMemo(() => computeMasteryPercent(ALL_IPA_ITEMS, stats.weights), [stats.weights]);
+    const globalAgg = useMemo(() => aggregateIPAStats(stats.byMode), [stats.byMode]);
+    const hudStats = mode === "chart" ? globalAgg : stats.byMode[mode];
+    const hudAccuracy = hudStats.played > 0 ? Math.round((hudStats.correct / hudStats.played) * 100) : 0;
 
-    const handleShare = async () => {
-        if (!targetFono) return;
-        const ok = await copyToClipboard(`Cazafonos AFI ${attempts}/${MAX_ATTEMPTS}\n${targetFono.fono}`);
-        showToast(ok ? t.copied : "No se pudo copiar", ok ? "success" : "danger");
-    };
+    const modeOptions: { value: ActiveMode; label: string; icon: React.ReactNode }[] = [
+        { value: "classifier", label: dict.modes.classifier, icon: <Layers className="h-3.5 w-3.5" /> },
+        { value: "quiz", label: dict.modes.quiz, icon: <Sparkles className="h-3.5 w-3.5" /> },
+        { value: "builder", label: dict.modes.builder, icon: <Crosshair className="h-3.5 w-3.5" /> },
+        { value: "diacritics", label: dict.modes.diacritics, icon: <Sliders className="h-3.5 w-3.5" /> },
+        { value: "chart", label: dict.modes.chart, icon: <Table2 className="h-3.5 w-3.5" /> },
+    ];
 
-    const handleResetStats = () => {
-        const def = createDefaultStats();
-        setStats(def);
-        localStorage.setItem("cazafonos-stats", JSON.stringify(def));
-        showToast(t.statsResetBtn, "default");
-    };
+    const menuItems: GameMenuItem[] = [
+        {
+            id: "brackets",
+            label: dict.ui.bracketsToggle,
+            icon: <Brackets className="h-4 w-4" />,
+            checked: showBrackets,
+            keepOpen: true,
+            onClick: toggleBrackets,
+        },
+        {
+            id: "share",
+            label: dict.ui.share,
+            icon: <Share2 className="h-4 w-4" />,
+            dividerBefore: true,
+            onClick: handleShareStats,
+        },
+    ];
 
-    const attrs = selectedTipo === "Consonante" ? CONSONANTE_ATTRIBUTES : selectedTipo === "Vocal" ? VOCAL_ATTRIBUTES : null;
-    const attemptsLeft = MAX_ATTEMPTS - attempts;
-    const winRate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
-    const maxDist = Math.max(...stats.guessesDistribution, 1);
-
-    if (!mounted || !targetFono) {
+    if (!mounted) {
         return (
             <div style={{ backgroundColor: activeStyle.bg }} className="flex-1 flex items-center justify-center py-20">
                 <div
@@ -272,276 +307,319 @@ export default function CazafonosPage() {
         );
     }
 
-    const handleClearSelection = () => {
-        if (gameStatus !== "playing") return;
-        setSelections((prev) => {
-            const kept: Record<string, string> = {};
-            Object.entries(prev).forEach(([k, v]) => {
-                if (validated[k] === true) kept[k] = v;
-            });
-            return kept;
-        });
-    };
-
-    const menuItems: GameMenuItem[] = [
-        {
-            id: "clear-selection",
-            label: CLEAR_SELECTION_LABEL[gameLang] || CLEAR_SELECTION_LABEL.es,
-            icon: <RotateCcw className="h-4 w-4" />,
-            dividerBefore: true,
-            disabled: gameStatus !== "playing" || Object.keys(selections).length === 0,
-            onClick: handleClearSelection,
-        },
-        {
-            id: "share",
-            label: t.share,
-            icon: <Share2 className="h-4 w-4" />,
-            disabled: gameStatus === "playing",
-            onClick: handleShare,
-        },
-        {
-            id: "reveal",
-            label: t.revealBtn,
-            icon: <Eye className="h-4 w-4" />,
-            tone: "danger",
-            dividerBefore: true,
-            disabled: gameStatus !== "playing",
-            onClick: handleReveal,
-        },
-    ];
-
     return (
         <GameShell
-            title={t.title}
-            subtitle={t.subtitle}
-            maxWidthClass="max-w-3xl"
+            title={dict.title}
+            subtitle={dict.subtitle}
+            maxWidthClass="max-w-5xl"
             onHelp={() => setShowHelp(true)}
-            onStats={() => setShowStats(true)}
-            onReset={startNewRound}
-            helpLabel={t.howToPlay}
-            statsLabel={t.stats}
-            resetLabel={t.reset}
+            onStats={handleOpenStats}
+            onReset={mode === "chart" ? undefined : () => setResetSignal((n) => n + 1)}
+            helpLabel={dict.ui.helpTitle}
+            statsLabel={dict.ui.mastery}
+            resetLabel={dict.ui.playAgain}
             menuItems={menuItems}
             confettiRef={canvasRef}
             toast={toast}
             controls={
-                <span style={{ color: activeStyle.textMuted }} className="text-xs sm:text-sm font-semibold tabular-nums">
-                    {attemptsLeft === 1 ? t.attemptsSingle : t.attemptsLeft(attemptsLeft)}
-                </span>
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 w-full">
+                    <SegmentedControl
+                        options={modeOptions}
+                        value={mode}
+                        onChange={(next) => setMode(next)}
+                        ariaLabel={dict.title}
+                        size="sm"
+                    />
+                    <button
+                        type="button"
+                        onClick={handleOpenStats}
+                        aria-label={dict.ui.mastery}
+                        className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold tabular-nums shrink-0 cursor-pointer transition-colors hover:opacity-85 active:scale-[0.99]"
+                        style={{
+                            color: activeStyle.textMuted,
+                            backgroundColor: activeStyle.card,
+                            borderColor: activeStyle.border,
+                        }}
+                    >
+                        <BarChart2 className="h-3.5 w-3.5 shrink-0" style={{ color: activeStyle.accent }} />
+                        <span>
+                            {dict.ui.accuracy}: <strong style={{ color: activeStyle.text }}>{hudAccuracy}%</strong>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                            {mode === "chart" ? dict.ui.maxStreak : dict.ui.streak}:{" "}
+                            <strong style={{ color: activeStyle.accent }}>
+                                {mode === "chart" ? hudStats.maxStreak : hudStats.streak}
+                            </strong>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                            {dict.ui.mastery}: <strong style={{ color: activeStyle.text }}>{totalMastery}%</strong>
+                        </span>
+                    </button>
+                </div>
             }
         >
-            {/* Target Phone Card */}
-            <section
-                style={{ backgroundColor: activeStyle.card, borderColor: activeStyle.border }}
-                className="flex flex-col items-center justify-center rounded-3xl border py-8 px-4 text-center shadow-xs"
-            >
-                <span className="text-5xl sm:text-7xl font-bold font-mono">{targetFono.fono}</span>
-            </section>
+            {/* Mode Views */}
+            {mode === "classifier" && (
+                <IPAClassifierMode
+                    key={`classifier-${resetSignal}-${classifierInitialScopes.join(",")}-${hardModes.classifier}`}
+                    dict={dict}
+                    lang={gameLang}
+                    weights={stats.weights}
+                    showBrackets={showBrackets}
+                    hardMode={hardModes.classifier}
+                    onToggleHardMode={() => toggleHardMode("classifier")}
+                    onRecordRound={(id, won, attempts, hard) =>
+                        handleRecordModeAnswer("classifier", id, won, hard, attempts)
+                    }
+                    onToast={showToast}
+                    onRoundCompleteModal={(payload) => setRoundModal(payload)}
+                    resetSignal={resetSignal}
+                    initialScopes={classifierInitialScopes}
+                />
+            )}
 
-            {/* Type selector */}
-            <section className="flex flex-col gap-2">
-                <span style={{ color: activeStyle.textMuted }} className="text-xs font-bold uppercase tracking-wider">
-                    {t.typePrompt}
-                </span>
-                <div className="grid grid-cols-2 gap-2.5">
-                    {(["Consonante", "Vocal"] as const).map((tipo) => {
-                        const active = selectedTipo === tipo;
-                        return (
-                            <button
-                                key={tipo}
-                                type="button"
-                                disabled={gameStatus !== "playing"}
-                                onClick={() => handleSelectTipo(tipo)}
-                                style={{
-                                    backgroundColor: active ? activeStyle.accent : activeStyle.card,
-                                    borderColor: active ? activeStyle.accent : activeStyle.border,
-                                    color: active ? activeStyle.btnText : activeStyle.text,
-                                }}
-                                className="min-h-[48px] rounded-2xl border-2 px-4 text-sm font-bold cursor-pointer transition-colors disabled:opacity-60"
-                            >
-                                {tipo === "Consonante" ? t.consonante : t.vocal}
-                            </button>
-                        );
-                    })}
-                </div>
-            </section>
+            {mode === "quiz" && (
+                <IPAQuizMode
+                    key={`quiz-${resetSignal}-${quizInitialScope}-${hardModes.quiz}`}
+                    dict={dict}
+                    lang={gameLang}
+                    weights={stats.weights}
+                    showBrackets={showBrackets}
+                    hardMode={hardModes.quiz}
+                    onToggleHardMode={() => toggleHardMode("quiz")}
+                    onRecordAnswer={(id, ok, hard) => handleRecordModeAnswer("quiz", id, ok, hard)}
+                    initialScope={quizInitialScope}
+                    resetSignal={resetSignal}
+                />
+            )}
 
-            {/* Attributes grid */}
-            {attrs && (
-                <section className="flex flex-col gap-3">
-                    <span style={{ color: activeStyle.textMuted }} className="text-xs font-bold uppercase tracking-wider">
-                        {t.attributesLabel}
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {Object.entries(attrs).map(([key, cfg]) => {
-                            const status = validated[key];
-                            const valLabel = t.labels[key as keyof typeof t.labels] || cfg.label;
-                            return (
-                                <div
-                                    key={key}
-                                    style={{
-                                        backgroundColor: activeStyle.card,
-                                        borderColor:
-                                            status === true
-                                                ? activeStyle.successBorder
-                                                : status === false
-                                                    ? activeStyle.dangerBorder
-                                                    : activeStyle.border,
-                                    }}
-                                    className={`rounded-2xl border-2 p-3.5 flex flex-col gap-2.5 ${shakeKey === key ? "animate-shake" : ""}`}
-                                >
-                                    <div className="flex items-center justify-between gap-2 text-xs font-bold">
-                                        <span>{valLabel}</span>
-                                        {status === true && (
-                                            <span style={{ color: activeStyle.successText }}>{t.correctLabel}</span>
-                                        )}
-                                        {status === false && (
-                                            <span style={{ color: activeStyle.dangerText }}>{t.incorrectLabel}</span>
-                                        )}
-                                    </div>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {cfg.options.map((opt) => {
-                                            const picked = selections[key] === opt.value;
-                                            return (
-                                                <button
-                                                    key={opt.value}
-                                                    type="button"
-                                                    disabled={status === true || gameStatus !== "playing"}
-                                                    onClick={() => setSelections((prev) => ({ ...prev, [key]: opt.value }))}
-                                                    style={{
-                                                        backgroundColor: picked ? activeStyle.accent : activeStyle.surfaceMuted,
-                                                        color: picked ? activeStyle.btnText : activeStyle.text,
-                                                        borderColor: picked ? activeStyle.accent : activeStyle.border,
-                                                    }}
-                                                    className="min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60"
-                                                >
-                                                    {opt.label}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+            {mode === "builder" && (
+                <IPABuilderMode
+                    key={`builder-${resetSignal}`}
+                    dict={dict}
+                    lang={gameLang}
+                    weights={stats.weights}
+                    hardMode={hardModes.builder}
+                    onToggleHardMode={() => toggleHardMode("builder")}
+                    onRecordAnswer={(id, ok, hard) => handleRecordModeAnswer("builder", id, ok, hard)}
+                    resetSignal={resetSignal}
+                />
+            )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                        {gameStatus === "playing" ? (
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={handleReveal}
-                                    style={{ backgroundColor: activeStyle.surfaceMuted, borderColor: activeStyle.border, color: activeStyle.text }}
-                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold cursor-pointer hover:opacity-85"
-                                >
-                                    <Eye className="h-4 w-4" />
-                                    <span>{t.revealBtn}</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleCheck}
-                                    style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold cursor-pointer hover:opacity-90"
-                                >
-                                    <Check className="h-4 w-4" />
-                                    <span>{t.checkBtn}</span>
-                                </button>
-                            </>
-                        ) : (
+            {mode === "diacritics" && (
+                <IPADiacriticsMode
+                    key={`diacritics-${resetSignal}-${hardModes.diacritics}`}
+                    dict={dict}
+                    lang={gameLang}
+                    weights={stats.weights}
+                    hardMode={hardModes.diacritics}
+                    onToggleHardMode={() => toggleHardMode("diacritics")}
+                    onRecordAnswer={(id, ok, hard) => handleRecordModeAnswer("diacritics", id, ok, hard)}
+                    resetSignal={resetSignal}
+                />
+            )}
+
+            {mode === "chart" && (
+                <div className="flex flex-col gap-6 w-full">
+                    {/* Search bar across all 165 IPA 2020 items */}
+                    <div className="relative">
+                        <Search
+                            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+                            style={{ color: activeStyle.textMuted }}
+                        />
+                        <input
+                            type="search"
+                            value={chartSearch}
+                            onChange={(e) => setChartSearch(e.target.value)}
+                            placeholder={dict.ui.chartSearchPlaceholder}
+                            aria-label={dict.ui.chartSearchPlaceholder}
+                            style={{
+                                backgroundColor: activeStyle.card,
+                                color: activeStyle.text,
+                                borderColor: activeStyle.border,
+                            }}
+                            className="w-full h-11 rounded-2xl border pl-10 pr-10 text-sm font-semibold"
+                        />
+                        {chartSearch && (
                             <button
                                 type="button"
-                                onClick={() => setShowResultModal(true)}
-                                style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                                className="sm:col-span-2 min-h-[46px] rounded-2xl px-4 text-sm font-bold cursor-pointer"
+                                onClick={() => setChartSearch("")}
+                                aria-label={dict.ui.clearSelection}
+                                style={{ color: activeStyle.textMuted }}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-xl cursor-pointer hover:opacity-80"
                             >
-                                {t.viewResultBtn}
+                                <X className="h-4 w-4" />
                             </button>
                         )}
                     </div>
-                </section>
+
+                    {matchedChartIds && matchedChartIds.size === 0 ? (
+                        <div
+                            style={{
+                                backgroundColor: activeStyle.card,
+                                borderColor: activeStyle.border,
+                                color: activeStyle.textMuted,
+                            }}
+                            className="rounded-2xl border py-10 text-center text-sm font-semibold"
+                        >
+                            {dict.ui.noResults}
+                        </div>
+                    ) : (
+                        <>
+                            <IPAChartPulmonic
+                                dict={dict}
+                                onSelect={(item) => setInspectedItem(item)}
+                                matchedIds={matchedChartIds}
+                                showTooltips
+                            />
+
+                            <div className="flex flex-col gap-2.5">
+                                <h3 className="text-sm font-bold tracking-tight" style={{ color: activeStyle.text }}>
+                                    {dict.ui.vowelsTitle} (28)
+                                </h3>
+                                <IPAVowelTrapezoid
+                                    dict={dict}
+                                    onSelect={(item) => setInspectedItem(item)}
+                                    matchedIds={matchedChartIds}
+                                    showTooltips
+                                />
+                            </div>
+
+                            <IPAChartNonPulmonic
+                                dict={dict}
+                                onSelect={(item) => setInspectedItem(item)}
+                                matchedIds={matchedChartIds}
+                            />
+
+                            <IPAChartMarks
+                                dict={dict}
+                                onSelect={(item) => setInspectedItem(item)}
+                                matchedIds={matchedChartIds}
+                            />
+                        </>
+                    )}
+                </div>
             )}
 
+            {/* Symbol Detail Modal */}
+            <IPASymbolModal
+                item={inspectedItem}
+                dict={dict}
+                lang={gameLang}
+                weights={stats.weights}
+                onClose={() => setInspectedItem(null)}
+                onCopy={handleCopySymbol}
+                onPracticeCategory={handlePracticeFromChart}
+            />
+
             {/* Help Modal */}
-            <GameModal open={showHelp} onClose={() => setShowHelp(false)} title={t.helpTitle} closeLabel={t.btnClose}>
-                <div className="flex flex-col gap-3 text-sm leading-relaxed">
-                    <p style={{ color: activeStyle.textMuted }}>{t.helpIntro}</p>
-                    <ol className="list-decimal pl-5 flex flex-col gap-1.5 text-xs sm:text-sm">
-                        {t.helpSteps.map((step, idx) => (
-                            <li key={idx}>{step}</li>
+            <GameModal
+                open={showHelp}
+                onClose={() => setShowHelp(false)}
+                title={dict.ui.helpTitle}
+                closeLabel={dict.ui.btnClose}
+            >
+                <div className="flex flex-col gap-3.5 text-sm leading-relaxed">
+                    <p style={{ color: activeStyle.textMuted }}>{dict.ui.helpIntro}</p>
+                    <div className="flex flex-col divide-y rounded-2xl border" style={{ borderColor: activeStyle.border }}>
+                        {dict.ui.helpItems.map((h) => (
+                            <div
+                                key={h.title}
+                                className="flex flex-col gap-0.5 px-3.5 py-2.5"
+                                style={{ borderColor: activeStyle.border }}
+                            >
+                                <span className="text-xs sm:text-sm font-bold">{h.title}</span>
+                                <span style={{ color: activeStyle.textMuted }} className="text-xs leading-relaxed">
+                                    {h.desc}
+                                </span>
+                            </div>
                         ))}
-                    </ol>
+                    </div>
                     <button
                         type="button"
                         onClick={() => setShowHelp(false)}
                         style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                        className="mt-2 min-h-[44px] w-full rounded-xl text-sm font-bold cursor-pointer"
+                        className="mt-1 min-h-[44px] w-full rounded-xl text-sm font-bold cursor-pointer"
                     >
-                        {t.btnUnderstood}
+                        {dict.ui.btnUnderstood}
                     </button>
                 </div>
             </GameModal>
 
-            {/* Stats Modal */}
-            <GameModal open={showStats} onClose={() => setShowStats(false)} title={t.stats} closeLabel={t.btnClose}>
-                <div className="flex flex-col gap-5">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <StatTile label={t.statsPlayed} value={stats.played} />
-                        <StatTile label={t.statsWon} value={stats.won} tone="success" />
-                        <StatTile label={t.statsWinRate} value={`${winRate}%`} tone="accent" />
-                        <StatTile label={t.statsCurrentStreak} value={stats.currentStreak} />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: activeStyle.textMuted }}>
-                            {t.statsDistribution}
-                        </h3>
-                        {stats.guessesDistribution.map((count, i) => (
-                            <DistributionBar key={i} label={String(i + 1)} count={count} maxCount={maxDist} />
-                        ))}
-                    </div>
-                    {stats.played === 0 && (
-                        <p style={{ color: activeStyle.textMuted }} className="text-center text-xs font-semibold">{t.statsNoData}</p>
-                    )}
-                    <div className="flex justify-center">
-                        <ResetConfirmButton
-                            label={t.statsResetBtn}
-                            confirmLabel={t.statsResetConfirm}
-                            onConfirm={handleResetStats}
-                        />
-                    </div>
-                </div>
-            </GameModal>
+            {/* Advanced Per-mode & Global Stats Modal */}
+            <IPAStatsModal
+                open={showStats}
+                onClose={() => setShowStats(false)}
+                statsScope={statsScope}
+                onScopeChange={setStatsScope}
+                stats={stats}
+                dict={dict}
+                lang={gameLang}
+                onResetScope={handleResetStatsScope}
+            />
 
-            {/* Result Modal */}
+            {/* Classifier Round Result Modal */}
             <GameModal
-                open={showResultModal}
-                onClose={() => setShowResultModal(false)}
-                title={gameStatus === "won" ? t.winTitle : t.loseTitle}
-                subtitle={gameStatus === "won" ? t.winDesc(attempts) : t.loseDesc}
-                closeLabel={t.btnClose}
+                open={Boolean(roundModal)}
+                onClose={() => setRoundModal(null)}
+                title={roundModal?.won ? dict.ui.winTitle : dict.ui.loseTitle}
+                subtitle={
+                    roundModal
+                        ? roundModal.won
+                            ? dict.ui.winDesc(roundModal.attempts)
+                            : dict.ui.loseDescCount(roundModal.maxAttempts ?? MAX_CLASSIFIER_ATTEMPTS)
+                        : undefined
+                }
+                closeLabel={dict.ui.btnClose}
             >
-                <div className="flex flex-col items-center gap-4 text-center">
-                    <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold">{t.solutionWas}</span>
-                    <span className="font-mono text-5xl font-bold">{targetFono.fono}</span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full pt-1">
-                        <button
-                            type="button"
-                            onClick={handleShare}
-                            style={{ backgroundColor: activeStyle.surfaceMuted, borderColor: activeStyle.border, color: activeStyle.text }}
-                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold cursor-pointer"
-                        >
-                            <Share2 className="h-4 w-4" />
-                            <span>{t.share}</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={startNewRound}
-                            style={{ backgroundColor: activeStyle.accent, color: activeStyle.btnText }}
-                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold cursor-pointer"
-                        >
-                            <span>{t.playAgain}</span>
-                        </button>
+                {roundModal && (
+                    <div className="flex flex-col items-center gap-4 text-center">
+                        <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold">
+                            {dict.ui.solutionWas}
+                        </span>
+                        <span className="font-ipa text-6xl font-medium">
+                            {showBrackets
+                                ? `[${getDisplaySymbol(roundModal.target)}]`
+                                : getDisplaySymbol(roundModal.target)}
+                        </span>
+                        <span className="text-sm font-bold">
+                            {getIPAFullName(roundModal.target, dict, gameLang)}
+                        </span>
+                        <span style={{ color: activeStyle.textMuted }} className="text-xs tabular-nums">
+                            {roundModal.target.codePoints}
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full pt-1">
+                            <button
+                                type="button"
+                                onClick={() => handleCopySymbol(getDisplaySymbol(roundModal.target))}
+                                style={{
+                                    backgroundColor: activeStyle.surfaceMuted,
+                                    borderColor: activeStyle.border,
+                                    color: activeStyle.text,
+                                }}
+                                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold cursor-pointer"
+                            >
+                                <span>{dict.ui.copySymbol}</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setRoundModal(null);
+                                    setResetSignal((n) => n + 1);
+                                }}
+                                style={{
+                                    backgroundColor: activeStyle.accent,
+                                    color: activeStyle.btnText,
+                                }}
+                                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold cursor-pointer"
+                            >
+                                <span>{dict.ui.playAgain}</span>
+                            </button>
+                        </div>
                     </div>
-                </div>
+                )}
             </GameModal>
         </GameShell>
     );

@@ -1471,7 +1471,7 @@ export const sudokuTranslations = {
 
 export const cazafonosTranslations = {
     es: {
-        title: "Cazafonos",
+        title: "Prácticas AFI",
         subtitle: "Identifica correctamente los rasgos articulatorios del fono AFI mostrado.",
         typePrompt: "¿Qué tipo de fono es?",
         consonante: "Consonante",
@@ -1498,9 +1498,9 @@ export const cazafonosTranslations = {
         statsMaxStreak: "Racha Máxima",
         statsDistribution: "Distribución de Intentos",
         statsResetBtn: "Restablecer",
-        statsResetConfirm: "¿Estás segura/o de que quieres borrar TODAS tus estadísticas de Cazafonos?",
+        statsResetConfirm: "¿Estás segura/o de que quieres borrar TODAS tus estadísticas de Prácticas AFI?",
         statsNoData: "Juega una partida para ver tus estadísticas.",
-        helpTitle: "Cómo jugar a Cazafonos",
+        helpTitle: "Cómo jugar a Prácticas AFI",
         helpIntro: "El Alfabeto Fonético Internacional (AFI) clasifica los sonidos del habla mediante atributos articulatorios. En este juego, se te presentará un fono aleatorio y deberás deducir sus rasgos.",
         helpSteps: [
             "1. Observa el fono central (ej: [m] o [i]).",
@@ -1603,7 +1603,7 @@ export const cazafonosTranslations = {
         }
     },
     de: {
-        title: "Cazafonos",
+        title: "IPA-Praxis",
         subtitle: "Errate die artikulatorischen Merkmale des angezeigten IPA-Lautes.",
         typePrompt: "Welche Art von Laut ist das?",
         consonante: "Konsonant",
@@ -1630,9 +1630,9 @@ export const cazafonosTranslations = {
         statsMaxStreak: "Längste Serie",
         statsDistribution: "Verteilung der Versuche",
         statsResetBtn: "Zurücksetzen",
-        statsResetConfirm: "Bist du sicher, dass du ALLE deine Cazafonos-Statistiken löschen möchtest?",
+        statsResetConfirm: "Bist du sicher, dass du ALLE deine IPA-Praxis-Statistiken löschen möchtest?",
         statsNoData: "Spiele eine Runde, um deine Statistiken zu sehen.",
-        helpTitle: "Wie man Cazafonos spielt",
+        helpTitle: "Wie man IPA-Praxis spielt",
         helpIntro: "Das Internationale Phonetische Alphabet (IPA) klassifiziert Sprachlaute nach artikulatorischen Merkmalen. In diesem Spiel wird dir ein zufälliger Laut angezeigt, und du musst seine Merkmale bestimmen.",
         helpSteps: [
             "1. Betrachte den zentralen Laut (z. B. [m] oder [i]).",
@@ -1735,7 +1735,7 @@ export const cazafonosTranslations = {
         }
     },
     pl: {
-        title: "Cazafonos",
+        title: "Praktyka IPA",
         subtitle: "Zidentyfikuj prawidłowo cechy artykulacyjne przedstawionego fonu IPA.",
         typePrompt: "Jaki to rodzaj fonu?",
         consonante: "Spółgłoska",
@@ -1762,9 +1762,9 @@ export const cazafonosTranslations = {
         statsMaxStreak: "Najdłuższa Seria",
         statsDistribution: "Rozkład Prób",
         statsResetBtn: "Resetuj",
-        statsResetConfirm: "Czy na pewno chcesz usunąć wszystkie swoje statystyki Cazafonos?",
+        statsResetConfirm: "Czy na pewno chcesz usunąć wszystkie swoje statystyki Praktyki IPA?",
         statsNoData: "Zagraj partię, aby zobaczyć swoje statystyki.",
-        helpTitle: "Jak grać w Cazafonos",
+        helpTitle: "Jak grać w Praktykę IPA",
         helpIntro: "Międzynarodowy Alfabet Fonetyczny (IPA) klasyfikuje dźwięki mowy według cech artykulacyjnych. W tej grze zobaczysz losowy fon i będziesz musiał odgadnąć jego cechy.",
         helpSteps: [
             "1. Spójrz na środkowy fon (np. [m] lub [i]).",
@@ -1867,7 +1867,7 @@ export const cazafonosTranslations = {
         }
     },
     ru: {
-        title: "Cazafonos",
+        title: "Практика МФА",
         subtitle: "Правильно определите артикуляционные признаки показанного звука МФА.",
         typePrompt: "Какой это тип звука?",
         consonante: "Согласный",
@@ -1894,9 +1894,9 @@ export const cazafonosTranslations = {
         statsMaxStreak: "Лучшая серия",
         statsDistribution: "Распределение попыток",
         statsResetBtn: "Сбросить",
-        statsResetConfirm: "Вы уверены, что хотите удалить всю статистику Cazafonos?",
+        statsResetConfirm: "Вы уверены, что хотите удалить всю статистику Практики МФА?",
         statsNoData: "Сыграйте партию, чтобы увидеть статистику.",
-        helpTitle: "Правила Cazafonos",
+        helpTitle: "Правила Практики МФА",
         helpIntro: "Международный фонетический алфавит (МФА) классифицирует звуки речи по артикуляционным признакам. В этой игре вам будет показан случайный звук, и вы должны угадать его свойства.",
         helpSteps: [
             "1. Посмотрите на центральный звук (например, [m] или [i]).",
@@ -2000,7 +2000,7 @@ export const cazafonosTranslations = {
         }
     },
     pt: {
-        title: "Cazafonos",
+        title: "Práticas AFI",
         subtitle: "Identifique corretamente os traços articulatórios do fono AFI apresentado.",
         typePrompt: "Que tipo de fono é?",
         consonante: "Consoante",
@@ -2027,9 +2027,9 @@ export const cazafonosTranslations = {
         statsMaxStreak: "Sequência Máxima",
         statsDistribution: "Distribuição de Tentativas",
         statsResetBtn: "Reiniciar",
-        statsResetConfirm: "Tens a certeza de que queres apagar TODAS as tuas estatísticas de Cazafonos?",
+        statsResetConfirm: "Tens a certeza de que queres apagar TODAS as tuas estatísticas de Práticas AFI?",
         statsNoData: "Joga uma partida para veres as tuas estatísticas.",
-        helpTitle: "Como jogar Cazafonos",
+        helpTitle: "Como jogar Práticas AFI",
         helpIntro: "O Alfabeto Fonético Internacional (AFI) classifica os sons da fala através de atributos articulatórios. Neste jogo, ser-te-á apresentado um fono aleatório e deverás deduzir os seus traços.",
         helpSteps: [
             "1. Observa o fono central (ex: [m] ou [i]).",
@@ -2133,7 +2133,7 @@ export const cazafonosTranslations = {
         }
     },
     en: {
-        title: "Cazafonos",
+        title: "IPA Practice",
         subtitle: "Correctly identify the articulatory features of the displayed IPA phone.",
         typePrompt: "What type of phone is this?",
         consonante: "Consonant",
@@ -2160,9 +2160,9 @@ export const cazafonosTranslations = {
         statsMaxStreak: "Max Streak",
         statsDistribution: "Guess Distribution",
         statsResetBtn: "Reset",
-        statsResetConfirm: "Are you sure you want to delete ALL your Cazafonos statistics?",
+        statsResetConfirm: "Are you sure you want to delete ALL your IPA Practice statistics?",
         statsNoData: "Play a round to see your statistics.",
-        helpTitle: "How to play Cazafonos",
+        helpTitle: "How to play IPA Practice",
         helpIntro: "The International Phonetic Alphabet (IPA) classifies speech sounds using articulatory attributes. In this game, you are shown a random phone and must deduce its features.",
         helpSteps: [
             "1. Look at the central phone (e.g., [m] or [i]).",
@@ -2266,7 +2266,7 @@ export const cazafonosTranslations = {
         }
     },
     uk: {
-        title: "Cazafonos",
+        title: "Практика МФА",
         subtitle: "Правильно визначте артикуляційні ознаки показаного звуку МФА.",
         typePrompt: "Який це тип звуку?",
         consonante: "Приголосний",
@@ -2293,9 +2293,9 @@ export const cazafonosTranslations = {
         statsMaxStreak: "Найдовша Серія",
         statsDistribution: "Розподіл Спроб",
         statsResetBtn: "Скинути",
-        statsResetConfirm: "Ти впевнений, що хочеш видалити всю статистику Cazafonos?",
+        statsResetConfirm: "Ти впевнений, що хочеш видалити всю статистику Практики МФА?",
         statsNoData: "Зіграй партію, щоб переглянути свою статистику.",
-        helpTitle: "Як грати в Cazafonos",
+        helpTitle: "Як грати в Практику МФА",
         helpIntro: "Міжнародний фонетичний алфавіт (МФА) класифікує звуки мовлення за артикуляційними ознаками. У цій грі тобі буде показано випадковий звук, і ти маєш вгадати його властивості.",
         helpSteps: [
             "1. Подивися на центральний звук (наприклад, [m] або [i]).",

@@ -101,6 +101,11 @@ body {
   font-family: "JueguitosPlayfairCyr", "JueguitosKalam", var(--font-montserrat-alternates), system-ui, -apple-system, sans-serif;
 }
 
+.font-ipa {
+  font-family: "Charis SIL", "Doulos SIL", "Gentium Plus", "Noto Sans", "DejaVu Sans", "Liberation Sans", "Segoe UI", "Lucida Grande", sans-serif;
+  font-feature-settings: "kern" 1, "liga" 1, "mark" 1, "mkmk" 1;
+}
+
 body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
