@@ -67,10 +67,10 @@ export function IPAStatsModal({
     const maxDist = Math.max(...activeData.classifierDistribution, 1);
 
     const avgClassifierAttempts = useMemo(() => {
-        const src = statsScope === "classifier" ? stats.byMode.classifier : stats.byMode.classifier;
+        const src = stats.byMode.classifier;
         if (src.played === 0) return "—";
         return (src.totalAttempts / src.played).toFixed(1);
-    }, [stats.byMode.classifier, statsScope]);
+    }, [stats.byMode.classifier]);
 
     const weakItems = useMemo(() => {
         return Object.entries(stats.itemStats)

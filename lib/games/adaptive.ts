@@ -40,6 +40,15 @@ export function updateWeight(
     };
 }
 
+/** Returns mastery percentage (0-100) for a single item. Unseen items (weight >= DEFAULT_WEIGHT) honestly start at 0%. */
+export function computeItemMastery(weight?: number): number {
+    const w = typeof weight === "number" && Number.isFinite(weight) ? weight : DEFAULT_WEIGHT;
+    if (w >= DEFAULT_WEIGHT) return 0;
+    if (w <= MIN_WEIGHT) return 100;
+    const normalized = (DEFAULT_WEIGHT - w) / (DEFAULT_WEIGHT - MIN_WEIGHT);
+    return Math.round(Math.max(0, Math.min(1, normalized)) * 100);
+}
+
 export function computeMasteryPercent(
     items: { id: string }[],
     weights: Record<string, number>
@@ -47,12 +56,9 @@ export function computeMasteryPercent(
     if (items.length === 0) return 0;
     let totalScore = 0;
     for (const item of items) {
-        const w = weights[item.id] ?? DEFAULT_WEIGHT;
-        // weight 1 => 100%, weight 10 => ~33%, weight >= 15 => 0%
-        const normalized = Math.max(0, Math.min(1, (DEFAULT_WEIGHT + 4 - w) / (DEFAULT_WEIGHT + 4 - MIN_WEIGHT)));
-        totalScore += normalized;
+        totalScore += computeItemMastery(weights[item.id]);
     }
-    return Math.round((totalScore / items.length) * 100);
+    return Math.round(totalScore / items.length);
 }
 
 export function buildMultipleChoiceOptions<T extends { id: string }>(

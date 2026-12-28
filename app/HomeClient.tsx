@@ -6,6 +6,8 @@ import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SovietRule, SovietStar } from "@/components/SovietSymbols";
 import { gamesList } from "@/lib/games";
+import { readPortalGameSummaries, type PortalGameSummary } from "@/lib/games/portal-progress";
+import { CLOUD_HYDRATED_EVENT } from "@/lib/games/cloud-sync";
 import {
     Search,
     X,
@@ -58,10 +60,23 @@ export default function GameLauncherPage() {
 
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("all");
+    const [summaries, setSummaries] = useState<Record<string, PortalGameSummary>>({});
 
     useEffect(() => {
         setActiveGameName(null);
     }, [setActiveGameName]);
+
+    useEffect(() => {
+        const refresh = () => setSummaries(readPortalGameSummaries(gameLang));
+        const timer = window.setTimeout(refresh, 0);
+        window.addEventListener("storage", refresh);
+        window.addEventListener(CLOUD_HYDRATED_EVENT, refresh);
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener("storage", refresh);
+            window.removeEventListener(CLOUD_HYDRATED_EVENT, refresh);
+        };
+    }, [gameLang]);
 
     const getCategoryName = (categoryKey: string): string => {
         const mapping: Record<string, string> = {
@@ -258,19 +273,26 @@ export default function GameLauncherPage() {
                                         </div>
                                     </div>
 
-                                    <div
-                                        className={`flex items-center pt-1 ${isSoviet && game.playable ? "justify-between" : "justify-end"}`}
-                                    >
-                                        {isSoviet && game.playable && (
+                                    <div className="flex items-center justify-between gap-2 pt-1">
+                                        {summaries[game.id] ? (
+                                            <span
+                                                style={{ color: activeStyle.textMuted }}
+                                                className="text-xs font-semibold tabular-nums truncate"
+                                            >
+                                                {summaries[game.id].label}
+                                            </span>
+                                        ) : isSoviet && game.playable ? (
                                             <SovietStar
                                                 className="h-3 w-3 shrink-0 opacity-75"
                                                 style={{ color: activeStyle.gold || activeStyle.accent }}
                                             />
+                                        ) : (
+                                            <span />
                                         )}
                                         {game.playable ? (
                                             <span
                                                 style={{ color: activeStyle.accent }}
-                                                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold"
+                                                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold shrink-0"
                                             >
                                                 <span>{t.playNow}</span>
                                                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />

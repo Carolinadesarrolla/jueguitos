@@ -6,8 +6,10 @@ import { useGameConfig } from "@/components/GameConfigContext";
 import { GameModal } from "@/components/game/GameModal";
 import type { GameLanguage } from "@/components/LanguageProvider";
 import { getDisplaySymbol, type IPACategory, type IPAItem } from "@/lib/games/data/ipa";
-import { DEFAULT_WEIGHT, MIN_WEIGHT } from "@/lib/games/adaptive";
+import { getArticulatoryNote, getSymbolExamples } from "@/lib/games/data/ipa-notes";
+import { computeItemMastery } from "@/lib/games/adaptive";
 import { getIPAFullName, type IPALocaleDict } from "@/lib/games/ipa-i18n";
+import { IPA_TOOLS_I18N } from "@/lib/games/ipa-tools-i18n";
 import { ToneContourSvg } from "./ToneContourSvg";
 
 interface IPASymbolModalProps {
@@ -34,10 +36,10 @@ export function IPASymbolModal({
 
     const displaySym = getDisplaySymbol(item);
     const fullName = getIPAFullName(item, dict, lang);
-    const rawWeight = weights[item.id] ?? DEFAULT_WEIGHT;
-    const masteryPct = Math.round(
-        Math.max(0, Math.min(1, (DEFAULT_WEIGHT + 4 - rawWeight) / (DEFAULT_WEIGHT + 4 - MIN_WEIGHT))) * 100
-    );
+    const toolsDict = IPA_TOOLS_I18N[lang] || IPA_TOOLS_I18N.es;
+    const masteryPct = computeItemMastery(weights[item.id]);
+    const articNote = getArticulatoryNote(item, lang);
+    const langExamples = getSymbolExamples(item);
 
     const rows: { label: string; value: string }[] = [
         { label: dict.ui.typePrompt, value: dict.categories[item.category] },
@@ -75,7 +77,7 @@ export function IPASymbolModal({
         );
         if (item.noteKey) {
             rows.push({
-                label: "Nota",
+                label: toolsDict.noteLabel,
                 value: dict.notes[item.noteKey as keyof typeof dict.notes] || "",
             });
         }
@@ -103,16 +105,16 @@ export function IPASymbolModal({
             title={dict.ui.symbolDetails}
             closeLabel={dict.ui.btnClose}
         >
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-3">
                 <div
-                    className="flex items-center justify-center gap-4 w-full rounded-2xl border py-6 px-4"
+                    className="flex items-center justify-center gap-4 w-full rounded-2xl border py-4 px-4"
                     style={{ borderColor: activeStyle.border, backgroundColor: activeStyle.surfaceMuted }}
                 >
-                    <span className="font-ipa text-6xl font-medium leading-none">
+                    <span className="font-ipa text-5xl font-medium leading-none">
                         {displaySym}
                     </span>
                     {item.category === "tone" && (
-                        <ToneContourSvg tone={item} size={46} className="opacity-90" />
+                        <ToneContourSvg tone={item} size={42} className="opacity-90" />
                     )}
                 </div>
 
@@ -125,7 +127,7 @@ export function IPASymbolModal({
                     {rows.map((r) => (
                         <div
                             key={r.label}
-                            className="flex items-center justify-between gap-4 px-3.5 py-2.5"
+                            className="flex items-center justify-between gap-4 px-3.5 py-2"
                             style={{ borderColor: activeStyle.border }}
                         >
                             <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold">
@@ -137,7 +139,7 @@ export function IPASymbolModal({
                         </div>
                     ))}
                     <div
-                        className="flex items-center justify-between gap-4 px-3.5 py-2.5"
+                        className="flex items-center justify-between gap-4 px-3.5 py-2"
                         style={{ borderColor: activeStyle.border }}
                     >
                         <span style={{ color: activeStyle.textMuted }} className="text-xs font-semibold">
@@ -146,6 +148,57 @@ export function IPASymbolModal({
                         <span className="text-xs font-bold tabular-nums">{masteryPct}%</span>
                     </div>
                 </div>
+
+                {articNote && (
+                    <div
+                        className="w-full rounded-2xl border px-3.5 py-2.5 text-left"
+                        style={{ borderColor: activeStyle.border, backgroundColor: activeStyle.surfaceMuted }}
+                    >
+                        <span
+                            className="block text-[11px] font-bold mb-0.5"
+                            style={{ color: activeStyle.textMuted }}
+                        >
+                            {toolsDict.articulationLabel}
+                        </span>
+                        <p className="text-xs sm:text-[13px] leading-snug">{articNote}</p>
+                    </div>
+                )}
+
+                {langExamples.length > 0 && (
+                    <div className="w-full flex flex-col gap-1.5 text-left">
+                        <span
+                            className="text-[11px] font-bold"
+                            style={{ color: activeStyle.textMuted }}
+                        >
+                            {toolsDict.examplesByLangLabel}
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {langExamples.map((ex) => (
+                                <div
+                                    key={`${ex.lang}-${ex.word}`}
+                                    className="flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs"
+                                    style={{ borderColor: activeStyle.border, backgroundColor: activeStyle.card }}
+                                >
+                                    <span className="flex items-center gap-2 min-w-0">
+                                        <span
+                                            className="font-bold text-[11px] shrink-0"
+                                            style={{ color: activeStyle.accent }}
+                                        >
+                                            {ex.lang}
+                                        </span>
+                                        <span className="font-semibold truncate">{ex.word}</span>
+                                    </span>
+                                    <span
+                                        className="font-ipa text-xs shrink-0"
+                                        style={{ color: activeStyle.textMuted }}
+                                    >
+                                        {ex.ipa}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full pt-1">
                     <button

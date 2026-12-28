@@ -6,6 +6,8 @@ import { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 import { GameConfigProvider, useGameConfig } from "@/components/GameConfigContext";
 import Header from "@/components/Header";
 import { SovietRibbon, SovietStar } from "@/components/SovietSymbols";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { FirebaseProvider } from "@/components/FirebaseProvider";
 
 function AppFooter() {
     const pathname = usePathname();
@@ -55,12 +57,16 @@ function AppFooter() {
 
 export default function ClientProviders({ children }: { children: React.ReactNode }) {
     return (
-        <LanguageProvider>
-            <GameConfigProvider>
-                <Header />
-                <main className="flex-1 w-full flex flex-col min-w-0">{children}</main>
-                <AppFooter />
-            </GameConfigProvider>
-        </LanguageProvider>
+        <ErrorBoundary>
+            <LanguageProvider>
+                <FirebaseProvider>
+                    <GameConfigProvider>
+                        <Header />
+                        <main className="flex-1 w-full flex flex-col min-w-0">{children}</main>
+                        <AppFooter />
+                    </GameConfigProvider>
+                </FirebaseProvider>
+            </LanguageProvider>
+        </ErrorBoundary>
     );
 }

@@ -12,6 +12,10 @@ import {
     Share2,
     Brackets,
     BarChart2,
+    Keyboard,
+    Repeat,
+    Timer,
+    BookOpen,
 } from "lucide-react";
 import { useGameConfig } from "@/components/GameConfigContext";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -40,7 +44,18 @@ import {
     type QuizScope,
 } from "@/lib/games/ipa";
 import { computeMasteryPercent, updateWeight } from "@/lib/games/adaptive";
+import { CLOUD_HYDRATED_EVENT, notifyProgressUpdated } from "@/lib/games/cloud-sync";
+import {
+    countDueItems,
+    createSRSCard,
+    reviewSRSCard,
+    sanitizeSRSMap,
+    type SRSMap,
+    type SRSQuality,
+} from "@/lib/games/ipa-srs";
+import { getDailyDateKey, type DailyChallengeRecord } from "@/lib/games/ipa-exam";
 import { IPA_I18N, getIPAFullName } from "@/lib/games/ipa-i18n";
+import { IPA_TOOLS_I18N } from "@/lib/games/ipa-tools-i18n";
 import { IPAClassifierMode } from "@/components/ipa/IPAClassifierMode";
 import { IPAQuizMode } from "@/components/ipa/IPAQuizMode";
 import { IPABuilderMode } from "@/components/ipa/IPABuilderMode";
@@ -51,12 +66,19 @@ import { IPAChartNonPulmonic } from "@/components/ipa/IPAChartNonPulmonic";
 import { IPAChartMarks } from "@/components/ipa/IPAChartMarks";
 import { IPASymbolModal } from "@/components/ipa/IPASymbolModal";
 import { IPAStatsModal, type StatsScope } from "@/components/ipa/IPAStatsModal";
+import { IPAKeyboardView } from "@/components/ipa/IPAKeyboardView";
+import { IPAReviewMode } from "@/components/ipa/IPAReviewMode";
+import { IPAExamMode } from "@/components/ipa/IPAExamMode";
+import { IPATranscriptionPlaceholder } from "@/components/ipa/IPATranscriptionPlaceholder";
 
-type ActiveMode = "classifier" | "quiz" | "builder" | "diacritics" | "chart";
+type CoreMode = "classifier" | "quiz" | "builder" | "diacritics" | "chart";
+type ActiveMode = CoreMode | "review" | "exam" | "keyboard" | "transcription";
 
 const STORAGE_KEY = "practicas-afi-stats-v1";
 const BRACKETS_KEY = "practicas-afi-brackets";
 const HARD_MODES_KEY = "practicas-afi-hard-v1";
+const SRS_KEY = "practicas-afi-srs-v1";
+const DAILY_KEY = "practicas-afi-daily-v1";
 
 const DEFAULT_HARD_MODES: Record<PlayableIPAMode, boolean> = {
     classifier: false,
@@ -69,10 +91,13 @@ export default function PracticasAFIClient() {
     const { activeStyle, setActiveGameName } = useGameConfig();
     const { gameLang } = useLanguage();
     const dict = IPA_I18N[gameLang] || IPA_I18N.es;
+    const toolsDict = IPA_TOOLS_I18N[gameLang] || IPA_TOOLS_I18N.es;
 
     const [mounted, setMounted] = useState(false);
     const [mode, setMode] = useState<ActiveMode>("classifier");
     const [stats, setStats] = useState<IPAStats>(createDefaultIPAStats);
+    const [srs, setSrs] = useState<SRSMap>({});
+    const [dailyRecords, setDailyRecords] = useState<Record<string, DailyChallengeRecord>>({});
     const [hardModes, setHardModes] = useState<Record<PlayableIPAMode, boolean>>(DEFAULT_HARD_MODES);
     const [showBrackets, setShowBrackets] = useState(true);
     const [resetSignal, setResetSignal] = useState(0);
@@ -134,11 +159,38 @@ export default function PracticasAFIClient() {
                     diacritics: Boolean(parsedHard.diacritics),
                 });
             }
+            const rawSrs = localStorage.getItem(SRS_KEY);
+            if (rawSrs) {
+                setSrs(sanitizeSRSMap(JSON.parse(rawSrs) as unknown));
+            }
+            const rawDaily = localStorage.getItem(DAILY_KEY);
+            if (rawDaily) {
+                const parsedDaily = JSON.parse(rawDaily) as Record<string, DailyChallengeRecord>;
+                if (parsedDaily && typeof parsedDaily === "object") {
+                    setDailyRecords(parsedDaily);
+                }
+            }
         } catch {
             // ignore corrupted storage
         }
         setMounted(true);
+
+        const handleCloudHydrated = () => {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) setStats(migrateIPAStats(JSON.parse(raw)));
+                const rawSrs = localStorage.getItem(SRS_KEY);
+                if (rawSrs) setSrs(sanitizeSRSMap(JSON.parse(rawSrs)));
+                const rawDaily = localStorage.getItem(DAILY_KEY);
+                if (rawDaily) setDailyRecords(JSON.parse(rawDaily));
+            } catch {
+                // ignore corrupted storage
+            }
+        };
+        window.addEventListener(CLOUD_HYDRATED_EVENT, handleCloudHydrated);
+
         return () => {
+            window.removeEventListener(CLOUD_HYDRATED_EVENT, handleCloudHydrated);
             stopConfettiRef.current?.();
             if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
         };
@@ -148,6 +200,7 @@ export default function PracticasAFIClient() {
         setStats(next);
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            notifyProgressUpdated("cazafonos");
         } catch {
             // ignore quota errors
         }
@@ -168,6 +221,50 @@ export default function PracticasAFIClient() {
         }
     }, []);
 
+    const handleRateSRSCard = useCallback((itemId: string, quality: SRSQuality) => {
+        setSrs((prev) => {
+            const next = { ...prev, [itemId]: reviewSRSCard(prev[itemId], quality) };
+            try {
+                localStorage.setItem(SRS_KEY, JSON.stringify(next));
+                notifyProgressUpdated("cazafonos");
+            } catch {
+                // ignore
+            }
+            return next;
+        });
+    }, []);
+
+    const handleCompleteDaily = useCallback((record: DailyChallengeRecord) => {
+        setDailyRecords((prev) => {
+            const next = { ...prev, [record.dateKey]: record };
+            try {
+                localStorage.setItem(DAILY_KEY, JSON.stringify(next));
+                notifyProgressUpdated("cazafonos");
+            } catch {
+                // ignore
+            }
+            return next;
+        });
+    }, []);
+
+    const handleQueueMissedForReview = useCallback((itemIds: string[]) => {
+        const now = Date.now();
+        setSrs((prev) => {
+            const next = { ...prev };
+            for (const id of itemIds) {
+                next[id] = { ...(prev[id] ?? createSRSCard(now)), dueAt: now, lastReviewedAt: now };
+            }
+            try {
+                localStorage.setItem(SRS_KEY, JSON.stringify(next));
+                notifyProgressUpdated("cazafonos");
+            } catch {
+                // ignore
+            }
+            return next;
+        });
+        showToast(toolsDict.reviewTitle, "success");
+    }, [showToast, toolsDict.reviewTitle]);
+
     const handleRecordModeAnswer = useCallback(
         (targetMode: PlayableIPAMode, itemId: string, correct: boolean, hard: boolean, attempts = 1) => {
             setStats((prev) => {
@@ -184,6 +281,19 @@ export default function PracticasAFIClient() {
                 const nextStreak = next.byMode[targetMode].streak;
                 if (correct && (targetMode === "classifier" || (nextStreak > 0 && nextStreak % 10 === 0))) {
                     stopConfettiRef.current = runConfetti(canvasRef.current);
+                }
+                return next;
+            });
+            setSrs((prev) => {
+                const next = {
+                    ...prev,
+                    [itemId]: reviewSRSCard(prev[itemId], correct ? "good" : "again"),
+                };
+                try {
+                    localStorage.setItem(SRS_KEY, JSON.stringify(next));
+                    notifyProgressUpdated("cazafonos");
+                } catch {
+                    // ignore
                 }
                 return next;
             });
@@ -211,7 +321,9 @@ export default function PracticasAFIClient() {
     };
 
     const handleOpenStats = () => {
-        setStatsScope(mode === "chart" ? "global" : mode);
+        const isPlayable =
+            mode === "classifier" || mode === "quiz" || mode === "builder" || mode === "diacritics";
+        setStatsScope(isPlayable ? mode : "global");
         setShowStats(true);
     };
 
@@ -267,16 +379,23 @@ export default function PracticasAFIClient() {
 
     const totalMastery = useMemo(() => computeMasteryPercent(ALL_IPA_ITEMS, stats.weights), [stats.weights]);
     const globalAgg = useMemo(() => aggregateIPAStats(stats.byMode), [stats.byMode]);
-    const hudStats = mode === "chart" ? globalAgg : stats.byMode[mode];
+    const isCorePlayable =
+        mode === "classifier" || mode === "quiz" || mode === "builder" || mode === "diacritics";
+    const hudStats = isCorePlayable ? stats.byMode[mode] : globalAgg;
     const hudAccuracy = hudStats.played > 0 ? Math.round((hudStats.correct / hudStats.played) * 100) : 0;
+    const dueCount = useMemo(() => countDueItems(ALL_IPA_ITEMS, srs), [srs]);
+    const todayCompleted = Boolean(dailyRecords[getDailyDateKey()]);
 
-    const modeOptions: { value: ActiveMode; label: string; icon: React.ReactNode }[] = [
+    const modeOptions: { value: CoreMode; label: string; icon: React.ReactNode }[] = [
         { value: "classifier", label: dict.modes.classifier, icon: <Layers className="h-3.5 w-3.5" /> },
         { value: "quiz", label: dict.modes.quiz, icon: <Sparkles className="h-3.5 w-3.5" /> },
         { value: "builder", label: dict.modes.builder, icon: <Crosshair className="h-3.5 w-3.5" /> },
         { value: "diacritics", label: dict.modes.diacritics, icon: <Sliders className="h-3.5 w-3.5" /> },
         { value: "chart", label: dict.modes.chart, icon: <Table2 className="h-3.5 w-3.5" /> },
     ];
+
+    const isCoreMode = isCorePlayable || mode === "chart";
+    const coreTabValue: CoreMode | null = isCoreMode ? mode : null;
 
     const menuItems: GameMenuItem[] = [
         {
@@ -314,7 +433,7 @@ export default function PracticasAFIClient() {
             maxWidthClass="max-w-5xl"
             onHelp={() => setShowHelp(true)}
             onStats={handleOpenStats}
-            onReset={mode === "chart" ? undefined : () => setResetSignal((n) => n + 1)}
+            onReset={!isCorePlayable ? undefined : () => setResetSignal((n) => n + 1)}
             helpLabel={dict.ui.helpTitle}
             statsLabel={dict.ui.mastery}
             resetLabel={dict.ui.playAgain}
@@ -322,41 +441,88 @@ export default function PracticasAFIClient() {
             confettiRef={canvasRef}
             toast={toast}
             controls={
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 w-full">
-                    <SegmentedControl
-                        options={modeOptions}
-                        value={mode}
-                        onChange={(next) => setMode(next)}
-                        ariaLabel={dict.title}
-                        size="sm"
-                    />
-                    <button
-                        type="button"
-                        onClick={handleOpenStats}
-                        aria-label={dict.ui.mastery}
-                        className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold tabular-nums shrink-0 cursor-pointer transition-colors hover:opacity-85 active:scale-[0.99]"
-                        style={{
-                            color: activeStyle.textMuted,
-                            backgroundColor: activeStyle.card,
-                            borderColor: activeStyle.border,
-                        }}
-                    >
-                        <BarChart2 className="h-3.5 w-3.5 shrink-0" style={{ color: activeStyle.accent }} />
-                        <span>
-                            {dict.ui.accuracy}: <strong style={{ color: activeStyle.text }}>{hudAccuracy}%</strong>
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                            {mode === "chart" ? dict.ui.maxStreak : dict.ui.streak}:{" "}
-                            <strong style={{ color: activeStyle.accent }}>
-                                {mode === "chart" ? hudStats.maxStreak : hudStats.streak}
-                            </strong>
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                            {dict.ui.mastery}: <strong style={{ color: activeStyle.text }}>{totalMastery}%</strong>
-                        </span>
-                    </button>
+                <div className="flex flex-col gap-2.5 w-full">
+                    <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-2.5 w-full">
+                        <SegmentedControl
+                            options={modeOptions}
+                            value={coreTabValue}
+                            onChange={(next) => setMode(next)}
+                            ariaLabel={dict.title}
+                            size="sm"
+                        />
+                        <button
+                            type="button"
+                            onClick={handleOpenStats}
+                            aria-label={dict.ui.mastery}
+                            className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold tabular-nums shrink-0 cursor-pointer transition-colors hover:opacity-85 active:scale-[0.99]"
+                            style={{
+                                color: activeStyle.textMuted,
+                                backgroundColor: activeStyle.card,
+                                borderColor: activeStyle.border,
+                            }}
+                        >
+                            <BarChart2 className="h-3.5 w-3.5 shrink-0" style={{ color: activeStyle.accent }} />
+                            <span>
+                                {dict.ui.accuracy}: <strong style={{ color: activeStyle.text }}>{hudAccuracy}%</strong>
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                                {!isCorePlayable ? dict.ui.maxStreak : dict.ui.streak}:{" "}
+                                <strong style={{ color: activeStyle.accent }}>
+                                    {!isCorePlayable ? hudStats.maxStreak : hudStats.streak}
+                                </strong>
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                                {dict.ui.mastery}: <strong style={{ color: activeStyle.text }}>{totalMastery}%</strong>
+                            </span>
+                        </button>
+                    </div>
+
+                    {/* Secondary study tools strip */}
+                    <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
+                        {[
+                            {
+                                id: "review" as const,
+                                label: dueCount > 0 ? `${toolsDict.reviewTitle} · ${dueCount}` : toolsDict.reviewTitle,
+                                icon: <Repeat className="h-3.5 w-3.5 shrink-0" />,
+                            },
+                            {
+                                id: "exam" as const,
+                                label: todayCompleted ? `${toolsDict.examTitle} · ✓` : toolsDict.examTitle,
+                                icon: <Timer className="h-3.5 w-3.5 shrink-0" />,
+                            },
+                            {
+                                id: "keyboard" as const,
+                                label: toolsDict.keyboardTitle,
+                                icon: <Keyboard className="h-3.5 w-3.5 shrink-0" />,
+                            },
+                            {
+                                id: "transcription" as const,
+                                label: `${toolsDict.transcriptionTitle} · ${toolsDict.comingSoon}`,
+                                icon: <BookOpen className="h-3.5 w-3.5 shrink-0" />,
+                            },
+                        ].map((tool) => {
+                            const active = mode === tool.id;
+                            return (
+                                <button
+                                    key={tool.id}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() => setMode(tool.id)}
+                                    style={{
+                                        backgroundColor: active ? activeStyle.accentSoft : activeStyle.card,
+                                        borderColor: active ? activeStyle.accent : activeStyle.border,
+                                        color: active ? activeStyle.accent : activeStyle.textMuted,
+                                    }}
+                                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors hover:opacity-85"
+                                >
+                                    {tool.icon}
+                                    <span>{tool.label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
             }
         >
@@ -419,6 +585,45 @@ export default function PracticasAFIClient() {
                     onRecordAnswer={(id, ok, hard) => handleRecordModeAnswer("diacritics", id, ok, hard)}
                     resetSignal={resetSignal}
                 />
+            )}
+
+            {mode === "review" && (
+                <IPAReviewMode
+                    dict={dict}
+                    toolsDict={toolsDict}
+                    lang={gameLang}
+                    srs={srs}
+                    itemStats={stats.itemStats}
+                    showBrackets={showBrackets}
+                    onRateCard={handleRateSRSCard}
+                />
+            )}
+
+            {mode === "exam" && (
+                <IPAExamMode
+                    dict={dict}
+                    toolsDict={toolsDict}
+                    lang={gameLang}
+                    showBrackets={showBrackets}
+                    dailyRecords={dailyRecords}
+                    onCompleteDaily={handleCompleteDaily}
+                    onQueueMissedForReview={handleQueueMissedForReview}
+                    onRecordQuizAnswer={(id, ok, hard) => handleRecordModeAnswer("quiz", id, ok, hard)}
+                    onCopy={handleCopySymbol}
+                />
+            )}
+
+            {mode === "keyboard" && (
+                <IPAKeyboardView
+                    dict={dict}
+                    toolsDict={toolsDict}
+                    lang={gameLang}
+                    onCopy={handleCopySymbol}
+                />
+            )}
+
+            {mode === "transcription" && (
+                <IPATranscriptionPlaceholder toolsDict={toolsDict} />
             )}
 
             {mode === "chart" && (

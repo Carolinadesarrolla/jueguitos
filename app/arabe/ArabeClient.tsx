@@ -25,6 +25,7 @@ import {
     buildMultipleChoiceOptions,
     normalizeAnswer,
 } from "@/lib/games/adaptive";
+import { notifyProgressUpdated } from "@/lib/games/cloud-sync";
 
 type GameMode = "letras" | "palabras";
 type DirectionMode = "ara-to-lat" | "lat-to-ara" | "mixto";
@@ -196,6 +197,7 @@ export default function ArabeGamePage() {
             setWordWeights(nextW);
             localStorage.setItem("arabe-word-weights", JSON.stringify(nextW));
         }
+        notifyProgressUpdated("arabe");
 
         if (ok && nextStreak > 0 && nextStreak % 10 === 0) {
             stopConfettiRef.current = runConfetti(canvasRef.current);

@@ -128,9 +128,7 @@ export function isNeighbor(guess: Country, target: Country): boolean {
 export function getCountryDisplayName(country: Country, lang: string): string {
     if (lang !== "es" && country.translations) {
         const translated =
-            lang === "en"
-                ? country.translations.en || country.translations.uk
-                : country.translations[lang as keyof NonNullable<Country["translations"]>];
+            country.translations[lang as keyof NonNullable<Country["translations"]>];
         if (translated) return translated;
     }
     return country.nombre;

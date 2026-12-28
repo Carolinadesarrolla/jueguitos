@@ -24,6 +24,7 @@ import {
     formatTime,
     recordSudokuWin,
 } from "@/lib/games/sudoku";
+import { notifyProgressUpdated } from "@/lib/games/cloud-sync";
 
 const STORAGE_KEY = "sudoku-game-stats";
 const MAX_HINTS = 3;
@@ -163,6 +164,7 @@ export default function SudokuPage() {
         setStats(next);
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            notifyProgressUpdated("sudoku");
         } catch {
             // ignore
         }

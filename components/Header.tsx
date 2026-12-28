@@ -7,6 +7,7 @@ import { useGameConfig, themeStyles } from "./GameConfigContext";
 import { useLanguage, PastelTheme, GameLanguage, themeNames } from "./LanguageProvider";
 import { Sun, Moon, Globe, Palette, Check, ChevronDown, Gamepad2, SlidersHorizontal, ArrowLeft } from "lucide-react";
 import { SovietRibbon, HammerAndSickle, SovietSwatch } from "./SovietSymbols";
+import { AccountButton } from "./AccountButton";
 
 const LANGUAGES: { code: GameLanguage; name: string; flag: string; isSvg?: boolean }[] = [
     { code: "es", name: "Español", flag: "/assets/banderas/es.svg", isSvg: true },
@@ -451,6 +452,8 @@ export default function Header() {
                             <Sun className="h-4 w-4" style={{ color: activeStyle.accent }} />
                         )}
                     </button>
+
+                    <AccountButton />
                 </div>
             </div>
         </header>

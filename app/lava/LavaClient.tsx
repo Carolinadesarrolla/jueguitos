@@ -1596,7 +1596,7 @@ export default function LavaLampAnimationPage() {
                       borderColor: isSelected ? activeStyle.accent : "rgba(255,255,255,0.12)",
                     }}
                   >
-                    <span className="text-[11px] font-bold tracking-tight truncate w-full text-white pr-4">{p.name[gameLang] || p.name.en}</span>
+                    <span className="text-[11px] font-bold tracking-tight truncate w-full text-white pr-4">{p.name[gameLang] || p.name.es}</span>
                     <div className="flex items-center">
                       <span className="w-3 h-3 rounded-full border border-black/30" style={{ backgroundColor: id === "retro" ? "hsl(20, 95%, 50%)" : id === "cyberpunk" ? "hsl(320, 95%, 55%)" : id === "ocean" ? "hsl(190, 90%, 50%)" : id === "aurora" ? "hsl(150, 95%, 52%)" : id === "acid" ? "hsl(90, 95%, 48%)" : id === "pastel" ? "hsl(280, 75%, 72%)" : id === "sunset" ? "hsl(15, 95%, 52%)" : "hsl(180, 95%, 55%)" }} />
                       <span className="w-3 h-3 rounded-full border border-black/30 -ml-1" style={{ backgroundColor: id === "retro" ? "hsl(0, 95%, 50%)" : id === "cyberpunk" ? "hsl(270, 95%, 55%)" : id === "ocean" ? "hsl(220, 90%, 50%)" : id === "aurora" ? "hsl(210, 95%, 52%)" : id === "acid" ? "hsl(120, 95%, 48%)" : id === "pastel" ? "hsl(180, 75%, 72%)" : id === "sunset" ? "hsl(350, 95%, 52%)" : "hsl(300, 95%, 55%)" }} />

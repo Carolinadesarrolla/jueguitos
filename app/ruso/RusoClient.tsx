@@ -25,6 +25,7 @@ import {
     buildMultipleChoiceOptions,
     normalizeAnswer,
 } from "@/lib/games/adaptive";
+import { notifyProgressUpdated } from "@/lib/games/cloud-sync";
 
 type GameMode = "letras" | "palabras";
 type DirectionMode = "cyr-to-lat" | "lat-to-cyr" | "mixto";
@@ -189,6 +190,7 @@ export default function RusoGamePage() {
             setWordWeights(nextW);
             localStorage.setItem("ruso-word-weights", JSON.stringify(nextW));
         }
+        notifyProgressUpdated("ruso");
 
         if (ok && nextStreak > 0 && nextStreak % 10 === 0) {
             stopConfettiRef.current = runConfetti(canvasRef.current);

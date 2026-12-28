@@ -27,6 +27,7 @@ import {
     recordBanderadleResult,
     combineBanderadleStats,
 } from "@/lib/games/banderadle";
+import { notifyProgressUpdated } from "@/lib/games/cloud-sync";
 
 const STORAGE_KEY = "banderadle-game-stats";
 const MOSAIC_TOTAL = 6;
@@ -147,6 +148,7 @@ export default function BanderadlePage() {
         setStats(next);
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            notifyProgressUpdated("banderadle");
         } catch {
             // ignore
         }

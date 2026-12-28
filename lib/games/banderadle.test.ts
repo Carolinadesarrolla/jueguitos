@@ -44,4 +44,25 @@ describe("banderadle logic", () => {
         assert.equal(combined.guessesDistribution[3], 1);
         assert.equal(combined.guessesDistribution[1], 1);
     });
+
+    it("falls back to Spanish country name when a translation is missing", async () => {
+        const { getCountryDisplayName } = await import("./banderadle");
+        const country = {
+            id: "ES",
+            nombre: "España",
+            continente: "Europa",
+            superficie: 505990,
+            rutaBandera: "",
+            fronteras: ["PT"],
+            latitud: 40,
+            longitud: -3,
+            translations: {
+                uk: "Іспанія",
+                de: "Spanien",
+            },
+        };
+        assert.equal(getCountryDisplayName(country, "de"), "Spanien");
+        assert.equal(getCountryDisplayName(country, "en"), "España");
+        assert.equal(getCountryDisplayName(country, "es"), "España");
+    });
 });

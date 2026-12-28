@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
     pickWeightedItem,
     updateWeight,
+    computeItemMastery,
     computeMasteryPercent,
     buildMultipleChoiceOptions,
     normalizeAnswer,
@@ -33,8 +34,12 @@ describe("adaptive trainer helpers and datasets", () => {
         assert.ok(opts.some((o) => o.id === "a"));
     });
 
-    it("computes mastery percent and normalizes answers", () => {
+    it("computes mastery percent honestly (0% unseen, 100% mastered) and normalizes answers", () => {
         const items = [{ id: "a" }, { id: "b" }];
+        assert.equal(computeItemMastery(undefined), 0);
+        assert.equal(computeItemMastery(14), 0);
+        assert.equal(computeItemMastery(1), 100);
+        assert.equal(computeMasteryPercent(items, {}), 0);
         assert.equal(computeMasteryPercent(items, { a: 1, b: 1 }), 100);
         assert.equal(normalizeAnswer("  مَرْحَبًا  "), normalizeAnswer("مرحبا"));
     });

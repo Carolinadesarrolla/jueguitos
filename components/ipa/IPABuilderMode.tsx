@@ -8,6 +8,7 @@ import {
     NON_PULMONIC_CONSONANTS,
     PULMONIC_CONSONANTS,
     VOWELS,
+    getDisplaySymbol,
     type IPAItem,
 } from "@/lib/games/data/ipa";
 import { pickWeightedItem } from "@/lib/games/adaptive";
@@ -143,14 +144,7 @@ export function IPABuilderMode({
                         </span>
                         <span style={{ color: activeStyle.textMuted }}>·</span>
                         <span className="font-ipa text-lg">
-                            [
-                            {target.category === "pulmonic" ||
-                            target.category === "non_pulmonic" ||
-                            target.category === "vowel" ||
-                            target.category === "other"
-                                ? target.symbol
-                                : ""}
-                            ]
+                            [{getDisplaySymbol(target)}]
                         </span>
                     </div>
                 ) : (

@@ -3685,9 +3685,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode; }) {
         localStorage.setItem("juegitos-lang", lang);
     };
 
+    const activeDict = allTranslations[gameLang] || allTranslations.es;
     const t = {
-        ...allTranslations[gameLang],
-        hechoCon: allTranslations[gameLang].common.hechoCon,
+        ...activeDict,
+        hechoCon: activeDict.common.hechoCon,
     };
 
     return (

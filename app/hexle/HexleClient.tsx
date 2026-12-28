@@ -24,6 +24,7 @@ import {
     combineHexleStats,
     buildHexleShareText,
 } from "@/lib/games/hexle";
+import { notifyProgressUpdated } from "@/lib/games/cloud-sync";
 
 const STORAGE_KEY = "colorle-game-stats";
 
@@ -153,6 +154,7 @@ export default function HexlePage() {
         setStats(next);
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            notifyProgressUpdated("hexle");
         } catch {
             // ignore storage errors
         }

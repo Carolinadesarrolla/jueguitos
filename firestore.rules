@@ -1,0 +1,135 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLang(lang) {
+      return lang is string && lang.size() <= 5 && lang in ['es', 'en', 'de', 'pl', 'pt', 'ru', 'uk'];
+    }
+
+    function isValidGameId(gameId) {
+      return isValidId(gameId) && gameId.size() <= 32 && gameId in ['cazafonos', 'hexle', 'banderadle', 'sudoku', 'ruso', 'arabe'];
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUserProfile(data, userId) {
+      return data is map
+        && data.keys().hasAll(['ownerId', 'displayName', 'preferredLang', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'username', 'bio', 'photoURL', 'preferredLang', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() <= 100
+        && (!('username' in data) || (data.username is string && data.username.size() <= 30 && data.username.matches('^[a-zA-Z0-9._-]*$')))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 160))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500 && data.photoURL.matches('^($|https://.+)$')))
+        && isValidLang(data.preferredLang)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameProgress(data, userId, gameId) {
+      return data is map
+        && data.keys().hasAll(['ownerId', 'gameId', 'schemaVersion', 'data', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'gameId', 'schemaVersion', 'data', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidGameId(data.gameId)
+        && data.gameId == gameId
+        && data.schemaVersion is int
+        && data.schemaVersion == 1
+        && data.data is map
+        && data.data.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Owner-Isolated User Profile ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'bio', 'photoURL', 'preferredLang', 'updatedAt']);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+
+      // --- Owner-Isolated Per-Game Progress Documents ---
+      match /progress/{gameId} {
+        allow get: if isValidId(userId) && isValidGameId(gameId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidGameId(gameId)
+          && isOwner(userId)
+          && isValidGameProgress(incoming(), userId, gameId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidGameId(gameId)
+          && isOwner(userId)
+          && isValidGameProgress(incoming(), userId, gameId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().gameId == existing().gameId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['data', 'schemaVersion', 'updatedAt']);
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidGameId(gameId) && isOwner(userId);
+      }
+    }
+  }
+}
